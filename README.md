@@ -24,4 +24,6 @@ Das Repository ist öffentlich. Bestand, Interessen und Gemerktes liegen nur im 
 ## Bedienung über Issues
 Die App öffnet vorausgefüllte Issues, um ein Gerät anzumelden (`push`) oder einen Titel abzufragen (`symbol: KO`). Nur Issues des Besitzers werden bearbeitet.
 
-Stimme: [Piper](https://github.com/OHF-Voice/piper1-gpl) mit «Thorsten». Schrift: Schibsted Grotesk (SIL OFL). «Heute vor Jahren»: Wikipedia, CC BY-SA 4.0.
+Stimme: [Piper](https://github.com/OHF-Voice/piper1-gpl) mit «Thorsten». Schrift: Mona Sans (SIL OFL). «Heute vor Jahren»: Wikipedia, CC BY-SA 4.0.
+
+Die Bergfotos in `site/foto/` stammen von Unsplash (Unsplash-Lizenz), die Schrift Mona Sans steht unter der SIL Open Font License.
