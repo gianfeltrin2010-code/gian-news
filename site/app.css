@@ -1,12 +1,12 @@
 @font-face{font-family:Mona;src:url(fonts/mona.woff2) format("woff2");font-weight:200 900;font-stretch:75% 125%;font-display:swap}
 :root{color-scheme:dark;--bg:#0c0710;--s1:#1a101f;--s2:#2a1a31;--line:#3a2743;--ink:#fff8f0;--mut:#b7a2ba;--acc:#ffae3d;--accbg:#ffae3d;--onacc:#210a14;--red:#ff6a5e;--redbg:#d3203f;--up:#4fdc9c;--dn:#ff7f86;--warn:#ffc35c;--glow:rgba(255,120,40,.14);
---c1:#e0508f;--c2:#1f9d6b;--c3:#a56be8;--c4:#c98a12;--c5:#c96a2b;--c6:#7f8f1a;--c7:#d0457f;--c8:#b98a10;
+--c1:#e0508f;--c2:#1c7a55;--c3:#a56be8;--c4:#c98a12;--c5:#8b3a86;--c6:#22aaa0;--c7:#d2521c;--c8:#93a52a;
 --heat:linear-gradient(90deg,#4a1064,#b3185f 30%,#ff4d2e 58%,#ff9e1b 80%,#fff0b8);
 --nav:66px;--pad:18px;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--ease:cubic-bezier(.2,.85,.2,1);--spring:linear(0,.32 9%,.86 20%,1.06 30%,1.09 36%,1.01 54%,.99 66%,1)}
 :root[data-theme=light]{color-scheme:light;--bg:#f5f1f5;--s1:#fff;--s2:#ece3eb;--line:#dccfda;--ink:#1c0d1f;--mut:#6b566d;--acc:#b0124f;--accbg:#1c0d1f;--onacc:#fff;--red:#c01733;--redbg:#c01733;--up:#0b7a50;--dn:#c01733;--warn:#8a5200;--glow:rgba(120,20,80,.10);
---c1:#cf2f7a;--c2:#0f8a5f;--c3:#8a3fc4;--c4:#a87400;--c5:#d2521c;--c6:#5f7a12;--c7:#a3195b;--c8:#7a5a00}
+--c1:#cf2f7a;--c2:#5f7a12;--c3:#a56be8;--c4:#d2521c;--c5:#8b3a86;--c6:#2bb07c;--c7:#b98a10;--c8:#22aaa0}
 @media(prefers-color-scheme:light){:root[data-theme=auto]{color-scheme:light;--bg:#f5f1f5;--s1:#fff;--s2:#ece3eb;--line:#dccfda;--ink:#1c0d1f;--mut:#6b566d;--acc:#b0124f;--accbg:#1c0d1f;--onacc:#fff;--red:#c01733;--redbg:#c01733;--up:#0b7a50;--dn:#c01733;--warn:#8a5200;--glow:rgba(120,20,80,.10);
---c1:#cf2f7a;--c2:#0f8a5f;--c3:#8a3fc4;--c4:#a87400;--c5:#d2521c;--c6:#5f7a12;--c7:#a3195b;--c8:#7a5a00}}
+--c1:#cf2f7a;--c2:#5f7a12;--c3:#a56be8;--c4:#d2521c;--c5:#8b3a86;--c6:#2bb07c;--c7:#b98a10;--c8:#22aaa0}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html{background:var(--bg);-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--st) + 70px)}

@@ -105,8 +105,9 @@ jobs:
           git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
       - name: Zeitplan wach halten
         run: |
-          gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/update.yml/enable" || true
-          gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/ki.yml/enable" || true
+          if [ "$(date -u +%d%H)" = 0105 ] || [ "$(date -u +%d%H)" = 1505 ]; then
+            for w in update ki; do gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/$w.yml/enable" || true; done
+          fi
           python scripts/stale.py ki/lauf.json 230 && gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/ki.yml/dispatches" -f ref=main || true
         env:
           GH_TOKEN: ${{ github.token }}
