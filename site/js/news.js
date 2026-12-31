@@ -46,7 +46,7 @@ export function heute(el){const now=Date.now(),R=rate(D.news.items),lead=R.find(
  <div class="wide cols3"><div>${sec(p.teams.length?'Deine Teams':'Sport',tm.map(i=>item(i,{d:0})).join(''),{a:['#news/sport','Mehr']})}</div><div>${sec('Wirtschaft',wi.map(i=>item(i,{d:0})).join(''),{a:['#news/wirtschaft','Mehr']})}</div><div>${sec('Welt',we.map(i=>item(i,{d:0})).join(''),{a:['#news/welt','Mehr']})}</div></div>
  <div class="wide">${sec('Wissen',les?`<div class="cols"><a class="row" href="#mehr/wissen"><span><b>${esc(les.title)}</b><small>${esc(les.takeaway||'')}</small></span>${I.go}</a>${ev?`<a class="row" href="#mehr/wissen"><span><b>Heute im Jahr ${esc(ev.y)}</b><small>${esc(ev.t)}</small></span>${I.go}</a>`:''}</div>`:'')}</div></div></div>`}
 export const dayIx=()=>Math.floor(Date.parse(ymd()+'T12:00:00Z')/864e5);
-export const poster=r=>`<a class="poster" href="#reels/${esc(r.id)}"><img src="https://i.ytimg.com/vi/${esc(r.id)}/oardefault.jpg" alt="" loading="lazy" data-alt="https://i.ytimg.com/vi/${esc(r.id)}/hqdefault.jpg"><span>${esc(r.t)}</span></a>`;
+export const poster=r=>`<a class="poster" href="#reels/${esc(r.id)}"><img src="https://i.ytimg.com/vi/${esc(r.id)}/oar2.jpg" alt="" loading="lazy" data-alt="https://i.ytimg.com/vi/${esc(r.id)}/hqdefault.jpg"><span>${esc(r.t)}</span></a>`;
 /* ---- News ---- */
 let q='',sort='dich',shown=30,cat='';
 export function news(el,sub){if(sub!==cat){cat=sub;shown=30}const lage=sub==='lage',all=!sub||sub==='suche';
