@@ -78,7 +78,7 @@ export function plan(){const c=conf(),start=c.start?pd(c.start):today(),ex=exams
 export const dayBlocks=(d,P=plan())=>(P.days.find(x=>+x.d===+sod(d))||{blocks:[]}).blocks;
 /* Mails */
 export const mails=()=>ML.list.filter(m=>!val('ml/'+m.id)).sort((a,b)=>a.prio-b.prio||b.at-a.at);
-export const mailAt=()=>ML.at;export const mailOff=()=>ML.off;
+export const mailAt=()=>ML.at;
 export const readMail=(id,on=true)=>put('ml/'+id,on?{r:1}:null);
 export function mailRule(from,yes){const w={yes:[],no:[],...S.get('mw',{})};w.yes=w.yes.filter(x=>x!==from);w.no=w.no.filter(x=>x!==from);w[yes?'yes':'no'].push(from);S.set('mw',w);if(!yes){ML.list=ML.list.filter(m=>m.addr!==from);S.set('ml',ML)}later();ping()}
 /* ---- Verbindung zum eigenen Google-Script ---- */
@@ -87,7 +87,7 @@ export const hubErr=()=>err;let err='',busy=null;
 export async function call(a,d={},h=hub()){if(!h)throw Error('Google ist noch nicht verbunden.');let r;const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);
  try{r=await fetch(h.url,{method:'POST',body:JSON.stringify({k:h.key,a,...d}),credentials:'omit',signal:c.signal})}catch{throw Error(navigator.onLine?'Google antwortet nicht. Prüfe die Adresse und ob «Jeder» Zugriff hat.':'Du bist offline.')}finally{clearTimeout(t)}
  let j;try{j=await r.json()}catch{throw Error('Die Antwort kam nicht vom Script. Stelle es nochmals bereit und kopiere die Adresse neu.')}
- if(j.err)throw Error(j.err==='key'?'Der Schlüssel passt nicht zum Script. Kopiere das Script nochmals.':j.err);return j}
+ if(j.err)throw Error(j.err==='key'?'Der Code passt nicht mehr zum Script. Verbinde Google neu.':j.err);return j}
 const KV=['pf','prof','saved','links','votes','learn','name','sparen','ziel','plan','mw'],hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=h*33^s.charCodeAt(i);return (h>>>0).toString(36)+s.length};
 const kvVal=k=>{const v=S.get(k);return k==='saved'&&v?v.slice(0,60).map(({id,t,d,u,s,at,cat,v,lang,img})=>({id,t,d:(d||'').slice(0,240),u,s,at,cat,v,lang,img})):v};
 export function sync(){return busy||=(async()=>{try{const M=S.get('kvm',{}),items={...B},now=Date.now();
@@ -95,7 +95,7 @@ export function sync(){return busy||=(async()=>{try{const M=S.get('kvm',{}),item
   const r=await call('all',{items,from:iso(addD(today(),-14)),to:iso(addD(today(),120))});let kv=false;
   for(const [id,x] of Object.entries(r.items||{})){if(id.startsWith('kv/')){const k=id.slice(3);if(KV.includes(k)&&x.v!=null&&x.u>(M[k]?.u||0)){const mine=S.get(k);if(k==='pf'&&!(Array.isArray(x.v)&&x.v.every(p=>p&&typeof p.sym==='string'&&p.qty>0)))continue;if(JSON.stringify(mine)!==JSON.stringify(x.v)){S.set(k,x.v);kv=true}M[k]={h:hash(JSON.stringify(kvVal(k))),u:x.u}}}else if(!B[id]||x.u>B[id].u)B[id]=x}
   const old=now-60*864e5;for(const k in B)if((B[k].v==null&&B[k].u<old)||(k.startsWith('ml/')&&B[k].u<old))delete B[k];
-  S.set('bx',B);S.set('kvm',M);if(r.ev)S.set('ev',EV={at:now,list:r.ev});S.set('ml',ML={at:now,list:r.ml||[],off:!!r.mlOff});err='';
+  S.set('bx',B);S.set('kvm',M);if(r.ev)S.set('ev',EV={at:now,list:r.ev});S.set('ml',ML={at:now,list:r.ml||[]});err='';
   for(const e of all('lv')){const {id,...x}=e;await call('add',{ev:x}).then(g=>{EV.list.push({...x,id:g.id,cid:g.cid});put('lv/'+id,null,1)})}
   S.set('ev',EV);ping();return kv}catch(e){err=e.message;ping();throw e}finally{busy=null}})()}
 let lastS=0;export const auto=()=>{if(hub()&&!document.hidden&&Date.now()-lastS>12e4){lastS=Date.now();sync().catch(()=>{})}};

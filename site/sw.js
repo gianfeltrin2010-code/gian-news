@@ -1,6 +1,6 @@
 /* Hülle vorab speichern, Daten zuerst frisch holen, sonst letzter Stand */
 const V='gn-__VERSION__',DATA='gn-data',IMG='gn-img';
-const SHELL=['./','app.css','manifest.webmanifest','lessons.json','termine.json','hub.gs.txt','fonts/mona.woff2','foto/morgen.webp','foto/tag.webp','foto/abend.webp','foto/nacht.webp','foto/gipfel.webp','icons/icon-192.png','icons/icon-512.png',...['theme','app','core','news','reels','depot','pf','charts','voice','push','more','plan','planner','assist','film'].map(f=>`js/${f}.js`)];
+const SHELL=['./','app.css','manifest.webmanifest','lessons.json','termine.json','hub.gs.txt','fonts/mona.woff2','foto/morgen.webp','foto/tag.webp','foto/abend.webp','foto/nacht.webp','foto/gipfel.webp','icons/icon-192.png','icons/icon-512.png',...['theme','app','core','news','reels','depot','pf','charts','voice','push','more','plan','planner','assist','film'].map(f=>`js/${f}.js`),'js/qrcode.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>![V,DATA,IMG].includes(x)&&x.startsWith('gn-')).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 const late=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(Error('langsam')),ms))]);

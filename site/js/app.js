@@ -1,9 +1,9 @@
 import {$,$$,D,S,I,vt,loadAll,load,toast,go,imgFail,ymd} from './core.js';
 import * as N from './news.js';import * as R from './reels.js';import * as P from './depot.js';import * as M from './more.js';import * as V from './voice.js';
-import * as PU from './planner.js';import * as PL from './plan.js';import * as A from './assist.js';import * as F from './film.js';
-const main=$('#inhalt'),LIVE=['news','alerts','briefings','reels','market','onthisday','status','ki','shorts','film'],SLOW=['hist','symbols','push'];
+import * as PU from './planner.js';import * as PL from './plan.js';import * as A from './assist.js';import * as F from './film.js';import * as PN from './push.js';
+const main=$('#inhalt'),LIVE=['news','alerts','briefings','reels','market','onthisday','status','ki','shorts','film'],SLOW=['hist','symbols'];
 let un=null,cur=null,first=true;const pos={};history.scrollRestoration='manual';
-function route(){const h=decodeURIComponent(location.hash.slice(1))||'heute';if(h.startsWith('setup=')){const c=h.slice(6);history.replaceState(null,'','#mehr/geraet');route();$('#ci').value=c;toast('Code eingefügt. Tippe auf «Übernehmen».');return}
+function route(){const h=decodeURIComponent(location.hash.slice(1))||'heute';if(h.startsWith('setup=')){const c=h.slice(6);if(c.startsWith('GNH1.')){PU.setOffer(c);history.replaceState(null,'','#plan/google');cur=null;return route()}history.replaceState(null,'','#mehr/geraet');route();$('#ci').value=c;toast('Code eingefügt. Tippe auf «Übernehmen».');return}
  if(h.startsWith('meldung/')){if(!cur)render('heute');if(N.find(h.slice(8)))N.open(h.slice(8));else Promise.all([load('news'),load('alerts')]).then(()=>N.open(h.slice(8)));return}
  const d=$('#sheet');if(d.open)d.close();if($('#chat').open)$('#chat').close();if(h===cur)return V.repaint();if(cur&&h.split('/')[0]!==cur.split('/')[0])vt(()=>render(h));else render(h)}
 function render(h){if(cur)pos[cur]=scrollY;const [v,...rest]=h.split('/'),same=cur?.split('/')[0]===v;un?.();un=null;if(cur?.startsWith('depot')&&v!=='depot')P.leave();cur=h;main.onclick=main.oninput=null;
@@ -26,5 +26,5 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__inst=e;co
 async function start(){main.innerHTML='<div class="page"><div class="sk" style="height:34px;width:60%"></div><div class="sk" style="height:58vh;margin-top:18px"></div></div>';const l=lock();const slow=loadAll([...SLOW,'lessons','termine']);await loadAll(LIVE);await l;PL.onChange(()=>{if(cur==='heute')again()});if(D.news.items.length===0)await slow;route();slow.then(()=>{if(!cur?.startsWith('reels'))again()});
  if(!D.news.items.length)toast('Keine Verbindung und noch nichts gespeichert.');
  PL.auto();if('serviceWorker'in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.go)go(e.data.go)})}}
-const fresh=()=>{if(document.hidden)return;PL.auto();loadAll([...LIVE,...SLOW],{max:3*6e4}).then(c=>c&&again())};document.addEventListener('visibilitychange',fresh);addEventListener('online',fresh);setInterval(fresh,5*6e4);
+const fresh=()=>{if(document.hidden)return;PL.auto();PN.refresh();loadAll([...LIVE,...SLOW],{max:3*6e4}).then(c=>c&&again())};document.addEventListener('visibilitychange',fresh);addEventListener('online',fresh);setInterval(fresh,5*6e4);
 start();

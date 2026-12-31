@@ -1,30 +1,47 @@
-/* Gian News: private Verbindung zu deinem Google-Kalender und deinen Mails.
+/* Gian News: private Verbindung zu deinem Google-Kalender und deinen Mails, plus Mitteilungen aufs Handy.
    Läuft nur in deinem eigenen Google-Konto. Mails werden nur gelesen, nie verändert oder verschickt.
-   Zwei Schlüssel schützen den Zugang. Gib dieses Script niemandem weiter. */
-var KEY = '__KEY__';        // für die App: lesen und schreiben
-var PUSH = '__PUSH__';      // nur für Mitteilungen: fällige Hinweise abholen
+   Der Schlüssel entsteht erst hier in deinem Konto. Gib den Zugangscode niemandem weiter. */
 var TZ = 'Europe/Zurich';
+var APP = 'https://gianfeltrin2010-code.github.io/gian-news/';
 
-function doGet() { return ContentService.createTextOutput('Das Script läuft. Kopiere diese Adresse in die App.'); }
+function P() { return PropertiesService.getScriptProperties(); }
+
+/* Läuft beim ersten Öffnen von selbst: Schlüssel erzeugen und alle zehn Minuten nach Neuigkeiten schauen */
+function einrichten() {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var p = P();
+    if (!p.getProperty('key')) p.setProperties({ key: hex(zufall()) + hex(zufall()), vapid: hex(zahlBytes(skalar())), offen: String(Date.now() + 36e5) });
+    if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'takt'; })) ScriptApp.newTrigger('takt').timeBased().everyMinutes(10).create();
+  } finally { lock.releaseLock(); }
+}
+/* Falls du alle Geräte verloren hast: diese Funktion ausführen, dann die Adresse nochmals öffnen */
+function neuVerbinden() { P().setProperty('offen', String(Date.now() + 36e5)); }
+
+function doGet() {
+  einrichten();
+  var p = P(), url = ScriptApp.getService().getUrl() || '', t;
+  if (Date.now() > +p.getProperty('offen')) t = '<h1>Schon verbunden</h1><p>Ein weiteres Gerät verbindest du in der App unter Einstellungen, Google.</p><a class="b" target="_top" href="' + APP + '">App öffnen</a>';
+  else if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) t = '<h1>Fast geschafft</h1><p>Öffne die Adresse, die unter «Bereitstellen, Bereitstellungen verwalten» steht. Sie endet mit /exec.</p>';
+  else {
+    var code = 'GNH1.' + Utilities.base64Encode(JSON.stringify({ url: url, key: p.getProperty('key') }));
+    t = '<h1>Google ist bereit</h1><p>Tippe auf den Knopf, dann ist Gian News verbunden. Diese Seite zeigt den Zugang nur eine Stunde lang.</p><a class="b" target="_top" href="' + APP + '#setup=' + encodeURIComponent(code) + '">Gian News verbinden</a>';
+  }
+  return HtmlService.createHtmlOutput('<style>body{font:17px/1.5 system-ui,sans-serif;max-width:480px;margin:14vh auto;padding:0 24px;color:#1b1a1c}h1{font-size:30px;line-height:1.15;margin:0 0 12px}.b{display:inline-block;margin-top:12px;background:#1b1a1c;color:#fff;text-decoration:none;font-weight:600;padding:15px 26px;border-radius:40px}</style>' + t).setTitle('Gian News');
+}
 
 function doPost(e) {
   var out;
   try {
-    var q = JSON.parse(e.postData.contents);
-    if (q.k === KEY && KEY.length > 30) out = app(q);
-    else if (q.k === PUSH && PUSH.length > 30 && q.a === 'push') out = { msgs: notices() };
-    else out = { err: 'key' };
+    var q = JSON.parse(e.postData.contents), k = P().getProperty('key');
+    out = k && k.length > 30 && q.k === k ? app(q) : { err: 'key' };
   } catch (x) { out = { err: 'Google meldet: ' + String(x && x.message || x).slice(0, 160) }; }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
 function app(q) {
-  if (q.a === 'ping') return { ok: 1, mail: typeof mails === 'function' };
-  if (q.a === 'all') {
-    var items = merge(q.items || {}), r = { items: items, ev: events(q.from, q.to), ml: [], mlOff: typeof mails !== 'function' };
-    if (!r.mlOff) r.ml = mails(items);
-    return r;
-  }
+  if (q.a === 'ping') return { ok: 1, vapid: b64(punkt(privat())) };
+  if (q.a === 'all') { var items = merge(q.items || {}); return { items: items, ev: events(q.from, q.to), ml: mails(items) }; }
   if (q.a === 'add') return add(q.ev);
   if (q.a === 'del') { find(q).deleteEvent(); return { ok: 1 }; }
   if (q.a === 'mov') {
@@ -32,6 +49,8 @@ function app(q) {
     if (n.all) ev.setAllDayDates(day(n.d1), day(n.d2)); else ev.setTime(new Date(n.s), new Date(n.e));
     return { ok: 1 };
   }
+  if (q.a === 'sub') return anmelden(q);
+  if (q.a === 'unsub') { geraete(function (s) { delete s[q.dev]; }); return { ok: 1 }; }
   return { err: 'Unbekannter Befehl' };
 }
 
@@ -86,7 +105,6 @@ function find(q) {
   if (hit.length !== 1) throw new Error('Diesen Termin gibt es nicht mehr.');
   return hit[0];
 }
-/*MAIL*/
 /* ---- Mails: feste Regeln, keine KI ---- */
 var MONATE = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
 function deadline(t, at) {
@@ -123,25 +141,146 @@ function mails(db) {
   try { cache.put('ml', JSON.stringify({ rule: rule, list: out }), 240); } catch (x) { }
   return out;
 }
-/*ENDE*/
-/* ---- Hinweise für Mitteilungen. Jeder kommt nur einmal. ---- */
+/* ---- Hinweise aus dem Planer. Jeder kommt nur einmal. ---- */
 function notices() {
+  var db = load('db'), now = new Date(), h = stunde(now), t0 = f(now), t1 = f(new Date(+now + 864e5)), out = [], k;
+  if (h < 7 || h > 21) return out;
+  var say = function (id, title, body, url) { out.push({ title: title, body: String(body).slice(0, 220), url: url, tag: id }); };
+  mails(db).forEach(function (m) { if (m.prio < 3 && !(db['ml/' + m.id] || {}).v && now - m.at < 12 * 36e5) say('m-' + m.id, 'Mail von ' + m.from, m.subj, '#plan/mails'); });
+  for (k in db) { var t = db[k].v; if (k.indexOf('td/') === 0 && t && !t.done && t.due && t.due <= t0) say(k + t.due, t.due < t0 ? 'Überfällig' : 'Heute fällig', t.t, '#plan/aufgaben'); }
+  if (h >= 17) events(t1, f(new Date(+now + 2 * 864e5))).forEach(function (e) { if (/(^|[^a-zäöü])(tests?|prüfung|exam|voci?|klausur)(?![a-zäöü])/i.test(e.t) || /^\d{3}-[A-Z]/.test(e.t)) say('x-' + t1 + e.t.slice(0, 40), 'Morgen Prüfung', e.t, '#plan/pruefungen'); });
+  return out;
+}
+function stunde(d) { return +Utilities.formatDate(d, TZ, 'H'); }
+
+/* ---- Mitteilungen ---- */
+var ART = { unglueck: 'Eilmeldung', polizei: 'Polizei', bank: 'Banken', welt: 'Eilmeldung', markt: 'Börse' };
+var DIENST = /^https:\/\/([\w.-]+\.)?(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)\//;
+
+function geraete(fn) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { var s = load('subs'); fn(s); store('subs', s); return s; } finally { lock.releaseLock(); }
+}
+function anmelden(q) {
+  if (!DIENST.test((q.sub || {}).endpoint || '') || !/^[\w-]{8,40}$/.test(q.dev || '')) return { err: 'Diese Anmeldung ist unvollständig.' };
+  var g = { sub: { endpoint: q.sub.endpoint, keys: { p256dh: q.sub.keys.p256dh, auth: q.sub.keys.auth } }, topics: q.topics || {}, quiet: q.quiet || [23, 6], kw: (q.kw || []).slice(0, 40), at: Date.now() };
+  if (q.test) {
+    var r = senden(g, { title: 'Mitteilungen sind an', body: 'Ab jetzt kommen Eilmeldungen direkt aufs Gerät.', url: '#heute', tag: 'test' });
+    if (r >= 300 || !r) return { err: 'Der Mitteilungsdienst hat abgelehnt (' + r + ').' };
+  }
+  geraete(function (s) { s[q.dev] = g; });
+  return { ok: 1 };
+}
+function will(g, a) {
+  var text = (a.t + ' ' + (a.d || '')).toLowerCase();
+  if (g.kw.some(function (w) { return w.length > 2 && text.indexOf(w.toLowerCase()) >= 0; })) return true;
+  return g.topics[a.k] !== false;
+}
+function ruhe(g, imp) {
+  var h = stunde(new Date()), a = g.quiet[0], b = g.quiet[1];
+  return imp < 5 && (a > b ? h >= a || h < b : h >= a && h < b);
+}
+function hole(name) {
+  var r = UrlFetchApp.fetch(APP + 'data/' + name + '.json?t=' + Date.now(), { muteHttpExceptions: true });
+  return r.getResponseCode() === 200 ? JSON.parse(r.getContentText()) : [];
+}
+function takt() {
+  var subs = load('subs'), now = Date.now(), msgs = [], k;
+  if (!Object.keys(subs).length) return;
+  hole('alerts').forEach(function (a) { if (now - (a.found || a.at) < 3 * 36e5) msgs.push({ id: 'a-' + a.id, a: a, imp: a.imp, m: { title: (ART[a.k] || 'Eilmeldung') + (a.inc && a.inc.place ? ': ' + a.inc.place : ''), body: a.t, url: '#meldung/' + a.id, tag: a.id } }); });
+  hole('briefings').slice(0, 2).forEach(function (b) { if (now - b.at < 3 * 36e5) msgs.push({ id: 'b-' + b.id, b: 1, imp: 1, m: { title: b.label, body: b.lead, url: '#hoeren', tag: 'briefing' } }); });
+  try { notices().forEach(function (m) { msgs.push({ id: m.tag, imp: 3, m: m }); }); } catch (x) { console.log('Planer: ' + x); }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    var db = load('db'), sent = load('sent'), now = new Date(), h = +Utilities.formatDate(now, TZ, 'H'), t0 = f(now), t1 = f(new Date(+now + 864e5)), out = [], k;
-    var say = function (id, title, body, url) { if (!sent[id] && out.length < 5) { sent[id] = +now; out.push({ title: title, body: String(body).slice(0, 220), url: url, tag: id }); } };
-    if (typeof mails === 'function') mails(db).forEach(function (m) { if (m.prio < 3 && !(db['ml/' + m.id] || {}).v && now - m.at < 12 * 36e5) say('m-' + m.id, 'Mail von ' + m.from, m.subj, '#plan/mails'); });
-    if (h >= 7) for (k in db) { var t = db[k].v; if (k.indexOf('td/') === 0 && t && !t.done && t.due && t.due <= t0) say(k + t.due, t.due < t0 ? 'Überfällig' : 'Heute fällig', t.t, '#plan/aufgaben'); }
-    if (h >= 17) events(t1, f(new Date(+now + 2 * 864e5))).forEach(function (e) { if (/(^|[^a-zäöü])(tests?|prüfung|exam|voci?|klausur)(?![a-zäöü])/i.test(e.t) || /^\d{3}-[A-Z]/.test(e.t)) say('x-' + t1 + e.t.slice(0, 40), 'Morgen Prüfung', e.t, '#plan/pruefungen'); });
+    var sent = load('sent'), erst = !Object.keys(sent).length;
+    msgs = msgs.filter(function (x) { return !sent[x.id]; }).slice(0, erst ? 60 : 6);
+    if (!msgs.length && !erst) return;
+    msgs.forEach(function (x) { sent[x.id] = now; }); sent.start = now;
     for (k in sent) if (now - sent[k] > 20 * 864e5) delete sent[k];
-    if (out.length) store('sent', sent);
-    return out;
+    store('sent', sent);
   } finally { lock.releaseLock(); }
+  if (erst) return;
+  var weg = [];
+  for (k in subs) msgs.forEach(function (x) {
+    var g = subs[k];
+    if (weg.indexOf(k) >= 0 || ruhe(g, x.imp) || (x.a && !will(g, x.a)) || (x.b && g.topics.briefing === false)) return;
+    try { var r = senden(g, x.m); if (r === 404 || r === 410) weg.push(k); else if (r >= 300) console.log('Mitteilungsdienst antwortet ' + r); } catch (e) { console.log(String(e)); }
+  });
+  if (weg.length) geraete(function (s) { weg.forEach(function (d) { delete s[d]; }); });
+}
+function senden(g, m) {
+  var host = /^https:\/\/[^\/]+/.exec(g.sub.endpoint)[0];
+  return UrlFetchApp.fetch(g.sub.endpoint, {
+    method: 'post', muteHttpExceptions: true, contentType: 'application/octet-stream', payload: sig(verschluesseln(utf8(JSON.stringify(m)), g.sub.keys, skalar(), zufall().slice(0, 16))),
+    headers: { 'Content-Encoding': 'aes128gcm', TTL: '21600', Urgency: 'high', Authorization: 'vapid t=' + jwt(host) + ', k=' + b64(punkt(privat())) }
+  }).getResponseCode();
 }
 
-/* Einmal ausführen, damit Google nach den Rechten fragt */
-function einrichten() {
-  CalendarApp.getDefaultCalendar().getName();
-  if (typeof mails === 'function') GmailApp.getInboxUnreadCount();
-  console.log('Alles bereit. Jetzt oben rechts «Bereitstellen».');
+/* ---- Verschlüsselung nach RFC 8291 und 8292, damit nur dein Gerät den Text lesen kann ---- */
+var MOD = BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'), ORD = BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551');
+var GX = BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), GY = BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5');
+var N0 = BigInt(0), N1 = BigInt(1), N2 = BigInt(2), N3 = BigInt(3), N8 = BigInt(8), N4 = BigInt(4);
+function mod(a, m) { a %= m; return a < N0 ? a + m : a; }
+function inv(a, m) { var r0 = m, r1 = mod(a, m), t0 = N0, t1 = N1, q, x; while (r1) { q = r0 / r1; x = r0 - q * r1; r0 = r1; r1 = x; x = t0 - q * t1; t0 = t1; t1 = x; } return mod(t0, m); }
+function dbl(p) { if (!p[2]) return p; var d = mod(p[2] * p[2], MOD), g = mod(p[1] * p[1], MOD), b = mod(p[0] * g, MOD), a = mod(N3 * (p[0] - d) * (p[0] + d), MOD), x = mod(a * a - N8 * b, MOD); return [x, mod(a * (N4 * b - x) - N8 * g * g, MOD), mod(N2 * p[1] * p[2], MOD)]; }
+function plus(p, q) {
+  if (!p[2]) return q; if (!q[2]) return p;
+  var a = mod(p[2] * p[2], MOD), b = mod(q[2] * q[2], MOD), u = mod(p[0] * b, MOD), v = mod(q[0] * a, MOD), s = mod(p[1] * q[2] * b, MOD), t = mod(q[1] * p[2] * a, MOD), h = mod(v - u, MOD), r = mod(t - s, MOD);
+  if (!h) return r ? [N0, N1, N0] : dbl(p);
+  var hh = mod(h * h, MOD), hc = mod(h * hh, MOD), w = mod(u * hh, MOD), x = mod(r * r - hc - N2 * w, MOD);
+  return [x, mod(r * (w - x) - s * hc, MOD), mod(h * p[2] * q[2], MOD)];
+}
+function mal(k, x, y) { var r = [N0, N1, N0], b = k.toString(2), i; for (i = 0; i < b.length; i++) { r = dbl(r); if (b[i] === '1') r = plus(r, [x, y, N1]); } var z = inv(r[2], MOD), zz = mod(z * z, MOD); return [mod(r[0] * zz, MOD), mod(r[1] * zz * z, MOD)]; }
+function punkt(k) { var p = mal(k, GX, GY); return [4].concat(zahlBytes(p[0]), zahlBytes(p[1])); }
+function privat() { return bytesZahl(unhex(P().getProperty('vapid'))); }
+function zufall() { return sha(utf8([0, 1, 2, 3, 4, 5].map(function () { return Utilities.getUuid(); }).join(''))); }
+function skalar() { return mod(bytesZahl(zufall()), ORD - N1) + N1; }
+
+function sig(b) { return b.map(function (x) { return x > 127 ? x - 256 : x; }); }
+function uns(b) { return b.map(function (x) { return x & 255; }); }
+function utf8(s) { return uns(Utilities.newBlob(s).getBytes()); }
+function sha(b) { return uns(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, sig(b))); }
+function hmac(key, b) { return uns(Utilities.computeHmacSha256Signature(sig(b), sig(key))); }
+function hex(b) { return b.map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+function unhex(s) { return s.match(/../g).map(function (x) { return parseInt(x, 16); }); }
+function bytesZahl(b) { return BigInt('0x' + hex(b)); }
+function zahlBytes(n) { return unhex(('0'.repeat(64) + n.toString(16)).slice(-64)); }
+function b64(b) { return Utilities.base64EncodeWebSafe(sig(b)).replace(/=+$/, ''); }
+function ub64(s) { return uns(Utilities.base64DecodeWebSafe(s + '==='.slice((s.length + 3) % 4))); }
+
+function jwt(aud) {
+  var t = b64(utf8(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))) + '.' + b64(utf8(JSON.stringify({ aud: aud, exp: Math.floor(Date.now() / 1000) + 43200, sub: APP })));
+  var z = bytesZahl(sha(utf8(t))), d = privat(), k, r, s;
+  do { k = skalar(); r = mod(mal(k, GX, GY)[0], ORD); s = mod(inv(k, ORD) * (z + r * d), ORD); } while (!r || !s);
+  return t + '.' + b64(zahlBytes(r).concat(zahlBytes(s)));
+}
+function verschluesseln(text, keys, priv, salt) {
+  var ua = ub64(keys.p256dh), hp = mal(priv, bytesZahl(ua.slice(1, 33)), bytesZahl(ua.slice(33, 65))), mein = punkt(priv);
+  var ikm = hmac(hmac(ub64(keys.auth), zahlBytes(hp[0])), utf8('WebPush: info').concat([0], ua, mein, [1])), prk = hmac(salt, ikm);
+  var cek = hmac(prk, utf8('Content-Encoding: aes128gcm').concat([0, 1])).slice(0, 16), nonce = hmac(prk, utf8('Content-Encoding: nonce').concat([0, 1])).slice(0, 12);
+  return salt.concat([0, 0, 16, 0, 65], mein, gcm(cek, nonce, text.concat([2])));
+}
+var SBOX = null;
+function sbox() { if (SBOX) return SBOX; var s = [], p = 1, q = 1, x; do { p = (p ^ (p << 1) ^ (p & 128 ? 27 : 0)) & 255; q ^= q << 1; q ^= q << 2; q ^= q << 4; q &= 255; if (q & 128) q ^= 9; x = q ^ (q << 1 | q >> 7) ^ (q << 2 | q >> 6) ^ (q << 3 | q >> 5) ^ (q << 4 | q >> 4); s[p] = (x ^ 99) & 255; } while (p !== 1); s[0] = 99; return SBOX = s; }
+function x2(a) { return (a << 1 ^ (a & 128 ? 27 : 0)) & 255; }
+function rund(key) { var S = sbox(), w = key.slice(), rc = 1, i, t; for (i = 16; i < 176; i += 4) { t = w.slice(i - 4, i); if (i % 16 === 0) { t = [S[t[1]] ^ rc, S[t[2]], S[t[3]], S[t[0]]]; rc = x2(rc); } for (var j = 0; j < 4; j++) w.push(w[i - 16 + j] ^ t[j]); } return w; }
+function aes(w, block) {
+  var S = sbox(), s = block.map(function (b, i) { return b ^ w[i]; }), r, i, n, a;
+  for (r = 1; r <= 10; r++) {
+    n = [];
+    for (i = 0; i < 16; i++) n[i] = S[s[(i + 4 * (i % 4)) % 16]];
+    if (r < 10) for (i = 0; i < 16; i += 4) { a = n.slice(i, i + 4); for (var j = 0; j < 4; j++) n[i + j] = x2(a[j]) ^ x2(a[(j + 1) % 4]) ^ a[(j + 1) % 4] ^ a[(j + 2) % 4] ^ a[(j + 3) % 4]; }
+    s = n.map(function (b, k) { return b ^ w[16 * r + k]; });
+  }
+  return s;
+}
+function gcm(key, iv, text) {
+  var w = rund(key), R = BigInt('0xe1000000000000000000000000000000'), H = bytesZahl(aes(w, iv.concat([0, 0, 0, 0]).map(function () { return 0; }))), out = [], i, y = N0;
+  var strom = function (n) { return aes(w, iv.concat([n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255])); };
+  var gmul = function (x) { var z = N0, v = H, b = ('0'.repeat(128) + x.toString(2)).slice(-128); for (var j = 0; j < 128; j++) { if (b[j] === '1') z ^= v; v = v & N1 ? (v >> N1) ^ R : v >> N1; } return z; };
+  for (i = 0; i < text.length; i += 16) { var ks = strom(2 + i / 16); text.slice(i, i + 16).forEach(function (b, j) { out.push(b ^ ks[j]); }); }
+  for (i = 0; i < out.length; i += 16) { var bl = out.slice(i, i + 16); while (bl.length < 16) bl.push(0); y = gmul(y ^ bytesZahl(bl)); }
+  y = gmul(y ^ BigInt(out.length * 8));
+  var tag = unhex(('0'.repeat(32) + y.toString(16)).slice(-32)), e0 = strom(1);
+  return out.concat(tag.map(function (b, j) { return b ^ e0[j]; }));
 }
