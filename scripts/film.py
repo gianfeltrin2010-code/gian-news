@@ -14,7 +14,7 @@ import newslib as N
 
 H, SR, BPM = 3600_000, 44100, 100
 BEAT = 60 / BPM
-STAND = 1  # erhöhen, wenn alle Filme neu gebaut werden sollen
+STAND = 2  # erhöhen, wenn alle Filme neu gebaut werden sollen
 STIMME = "M3"
 TRAUER = re.compile(r"\btot\b|\btote[nr]?\b|tödlich|getötet|gestorben|sterben|stirbt|starb|verletzt|opfer|leiche|missbrauch|messer|schuss|anschlag|krieg|vermisst|todes", re.I)
 
@@ -175,6 +175,29 @@ def music(dur, scenes):
     return dr + me
 
 
+VORLAGE = "Schwerer Busunfall in der Türkei: Auf einer vereisten Strasse stürzt ein Reisebus fünfzig Meter in die Tiefe. Dreiundzwanzig Menschen sterben."
+
+
+def klon():
+    """Beste Stimme: Qwen3-TTS (Apache 2.0). Die Vorlage ist selbst künstlich erzeugt, sie gehört keiner echten Person."""
+    import torch
+    from qwen_tts import Qwen3TTSModel
+    torch.set_num_threads(4)
+    ref = "/tmp/vorlage.wav"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(Path(__file__).parent.parent / "config/stimme/vorlage.mp3"), ref], check=True)
+    m = Qwen3TTSModel.from_pretrained("Qwen/Qwen3-TTS-12Hz-0.6B-Base", device_map="cpu", dtype=torch.bfloat16, attn_implementation="sdpa")
+    p = m.create_voice_clone_prompt(ref_audio=ref, ref_text=VORLAGE)
+
+    def say(t):
+        for _ in range(3):  # selten verhaspelt sich das Modell: dann passt die Länge nicht zum Text
+            w, sr = m.generate_voice_clone(text=t, language="German", voice_clone_prompt=p)
+            w = np.asarray(w[0], dtype=np.float64).squeeze()
+            if 7 < len(t) / (len(w) / sr) < 24:
+                return w, sr
+        raise RuntimeError("Tonlänge passt nicht: " + t[:40])
+    return say
+
+
 def stimme():
     from supertonic import TTS
     m = TTS(auto_download=True)
@@ -248,13 +271,18 @@ def main(state, voices=""):
         return print("Zu wenig Stoff für einen Film")
     out = state / "film"
     out.mkdir(exist_ok=True)
-    try:
-        say = stimme()
-        say("Hallo.")
-    except Exception as e:
-        print("Ersatzstimme, weil:", type(e).__name__, str(e)[:160])
-        say = piper(Path(voices) / "de_DE-thorsten-high.onnx")
-    dur = build(sc, say, out / (fid + ".mp3"))
+    import copy
+    for name, mk in (("Qwen", klon), ("Supertonic", stimme), ("Piper", lambda: piper(Path(voices) / "de_DE-thorsten-high.onnx"))):
+        try:
+            t0, neu = time.time(), copy.deepcopy(sc)
+            dur = build(neu, mk(), out / (fid + ".mp3"))
+            sc = neu
+            print(f"Stimme {name}, {time.time() - t0:.0f} s gerechnet")
+            break
+        except Exception as e:
+            print(name, "geht nicht:", type(e).__name__, str(e)[:200])
+    else:
+        return print("Kein Film")
     for f in out.glob("*"):
         if f.stem != fid:
             f.unlink()

@@ -62,10 +62,13 @@ jobs:
           python scripts/shorts.py ki ~/stimme
       - uses: actions/cache@v6
         with:
-          path: ~/.cache/supertonic3
-          key: supertonic-3-1
+          path: ~/.cache/huggingface
+          key: qwen-tts-06b-1
       - name: Film «Dein Tag» bauen
         run: |
+          which sox || sudo apt-get install -y -qq sox
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu || true
+          pip install -q qwen-tts || true
           pip install -q supertonic numpy || true
           pip install -q --no-deps num2words
           python scripts/film.py ki ~/stimme || true
