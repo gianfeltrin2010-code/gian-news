@@ -3,7 +3,7 @@ name: Zusammenfassen und Kurzfilme
 # Fällt dieser Lauf aus, laufen News, Kurse und Mitteilungen normal weiter.
 on:
   schedule:
-    - cron: "35 3,6,8,13 * * *"
+    - cron: "33 3,6,8,13 * * *"
     - cron: "5 11,16,18 * * *"
   push:
     branches: [main]
