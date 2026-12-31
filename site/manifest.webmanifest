@@ -1,0 +1,3 @@
+{"name":"Gian News","short_name":"Gian News","description":"News, Reels und Depot","lang":"de-CH","id":"./","start_url":"./#heute","scope":"./","display":"standalone","background_color":"#071a3b","theme_color":"#071a3b","categories":["news","finance"],
+"icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icons/maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}],
+"shortcuts":[{"name":"Reels","url":"./#reels"},{"name":"Depot","url":"./#depot"},{"name":"Briefing hören","url":"./#hoeren"}]}

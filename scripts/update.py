@@ -53,7 +53,7 @@ def fetch_news(cfg):
                 if r["t"].strip(" -–") == src:
                     continue
                 r["d"] = ""
-            r["t"] = N.clean_title(r["t"])
+            r["t"] = N.clean_title(re.sub(r"\s+[-–|]\s+" + re.escape(src) + "$", "", r["t"]))
             if k == "gn" and not f.get("s") and (src in BLOCK or re.search(r"[^\x00-\u024f’–]", src)):
                 continue
             at = r["at"]
@@ -122,6 +122,7 @@ def fetch_reels(cfg, old):
             if not re.fullmatch(r"[\w-]{11}", vid) or not at or NOW - at > 10 * 24 * H:
                 continue
             t = re.sub(r"\s*#\w+", "", t).strip(" |") or t
+            t = re.sub(r"\s*\|\s*(SRF \w+|FT|NZZ|BBC News|Reuters|AP|" + re.escape(v["s"]) + r")\s*$", "", t) or t
             it = {"id": vid, "t": t, "s": v["s"], "at": at, "cat": v["cat"], "lang": v.get("lang", "de"), "d": ""}
             it["teams"] = N.teams(it)
             out.append(it)
@@ -154,6 +155,7 @@ def quote(r):
 def quotes(syms):
     """Bis zu 15 Titel pro Anfrage. Gibt ({sym: (kurs, verlauf)}, {sym: fehler}) zurück."""
     got, err = {}, "keine Antwort"
+    alias = {"ROG.SW": "ROP.SW"}
     for host in ("query1", "query2"):
         try:
             j = json.loads(N.get(f"https://{host}.finance.yahoo.com/v7/finance/spark?symbols={urllib.parse.quote(','.join(syms))}&range=1y&interval=1d", timeout=20))
@@ -166,6 +168,14 @@ def quotes(syms):
         except Exception as e:
             err = f"{type(e).__name__}: {str(e)[:60]}"
             time.sleep(1)
+    for s in [s for s in syms if s not in got][:4]:  # einzelne Ausfälle direkt nachfragen
+        for name in filter(None, (s, alias.get(s))):
+            try:
+                j = json.loads(N.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(name)}?range=1y&interval=1d", timeout=15))
+                got[s] = quote(j["chart"]["result"][0])
+                break
+            except Exception as e:
+                err = f"{type(e).__name__}: {str(e)[:60]}"
     return got, {s: err for s in syms if s not in got}
 
 

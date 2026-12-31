@@ -27,7 +27,8 @@ def strip(s, n=None):
 
 def clean_title(t):
     """Rubriken und Reste entfernen, die nicht zur Schlagzeile gehören. Leer = unbrauchbar."""
-    t = re.sub(r"^(?:[A-ZÄÖÜ]{4,}[A-ZÄÖÜ /]*|Liveticker|Live|Video|Podcast)\s*[-–|:]\s+(?=\S)", "", t or "").strip(" -–|")
+    t = re.sub(r"^(?:[A-ZÄÖÜ][A-ZÄÖÜ /-]{7,}|Liveticker|Live|Video|Podcast)\s*[-–|:]\s+(?=\S)", "", t or "").strip(" -–|")
+    t = re.sub(r"\s+(?:--|[-–—])\s+", "\u00a0– ", t)
     if len(t) < 14 or len(re.findall(r"[A-Za-zÀ-ÿ]", t)) < len(t) * 0.5:
         return ""
     return t
@@ -151,7 +152,7 @@ KINDS = [
 CLOSED = re.compile(KINDS[4][1])
 DEADW = re.compile(r"\btote[rsn]?\b|todesopfer|tödlich|gestorben|\bstirbt\b|\bstarb(en)?\b|\bsterben\b|ums leben|getötet|verstorben|\btot\b (aufgefunden|geborgen|gefunden)|\btot\b|leiche")
 NODEAD = re.compile(r"(keine?n?|ohne|nicht) (\w+ )?(tote|todesopfer|tödlich)|todesursache unklar|totalschaden|nicht lebensgefähr")
-FOREIGN = re.compile(r"deutschland|österreich|italien|frankreich|spanien|usa|ukrain|russland|iran|israel|türkei|china|japan|indien|\bnrw\b|münchen|berlin|london|paris|leverkusen|belgrad|gaza|kashmir|griechenland|brasilien|mexiko|thailand|polen|südtirol|tirol|vorarlberg|bayern|baden-württemberg", re.I)
+FOREIGN = re.compile(r"deutschland|österreich|italien|frankreich|spanien|usa|ukrain|russland|iran|israel|türkei|china|japan|indien|\bnrw\b|münchen|berlin|london|paris|leverkusen|belgrad|gaza|kashmir|griechenland|brasilien|mexiko|thailand|polen|südtirol|tirol|vorarlberg|bayern|baden-württemberg|niederlande|belgien|dänemark|schweden|england|schottland|grossbritannien|hessen|sachsen|saarland|rheinland|brandenburg|thüringen|hamburg|bremen|holstein|frankfurt|stuttgart", re.I)
 
 
 def canton(text):
@@ -189,6 +190,8 @@ def incident(it):
         return None
     if it.get("lang", "de") != "de" or it.get("s") in ("DIE ZEIT", "Bild", "Spiegel", "WELT", "FAZ") or re.search(r"neus?ten? (polizei)?meldungen", low):
         return None
+    if not ct and FOREIGN.search(it.get("d", "")[:140]):
+        return None
     if FOREIGN.search(it["t"]) and not re.search(r"\b(" + "|".join(CANT) + r")\b", it["t"]):
         return None
     if it.get("cat") == "sport":
@@ -207,8 +210,8 @@ ECON = re.compile(r"börse|aktie|smi\b|dax\b|nasdaq|wall street|zins|inflation|s
 ZH = re.compile(r"zürich|zürcher|winterthur|aargau|\bbaden\b|zurzach|gebenstorf|brugg|wettingen|aarau|kloten|dietikon|uster|\b(ZH|AG)\b")
 SPORT = re.compile(r"fussball|eishockey|\bnati\b|super league|national league|champions league|\btor(e|schütze)\b|trainer|skirennen|slalom|abfahrt|riesenslalom|tennis|formel 1|olympi|weltcup|spengler|barça|barcelona|zsc|hcd\b|hc davos|playoff|derby|handball|odermatt|premier league", re.I)
 SWISS = re.compile(r"schweiz|bundesrat|nationalrat|ständerat|bern\b|basel|luzern|genf|lausanne|st\. gallen|sbb|kanton|gemeinde|volksabstimmung|initiative|svp|\bsp\b|fdp|grüne|mitte-", re.I)
-TEAMS = {"FC Barcelona": r"\bbarça\b|\bbarcelona\b|\bbarca\b", "HC Davos": r"hc davos|\bhcd\b|spengler", "ZSC Lions": r"\bzsc\b|zsc lions", "EHC Kloten": r"ehc kloten|\bkloten\b.*(eishockey|spiel|sieg|tor|playoff|trainer|liga)"}
-JUNK = re.compile(r"horoskop|gewinnspiel|zu gewinnen|bildstrecke|kreditkarte beantragen|rabatt|gutschein|prospekt|wettquoten|sudoku|kreuzworträtsel|anzeige:|sponsored|black friday|aktie kaufen oder|kursziel|deals?\b.*prozent", re.I)
+TEAMS = {"FC Barcelona": r"\bbarça\b|\bbarcelona\b|\bbarca\b", "HC Davos": r"hc davos|\bhcd\b", "ZSC Lions": r"\bzsc\b|zsc lions", "EHC Kloten": r"ehc kloten|\bkloten\b.*(eishockey|spiel|sieg|tor|playoff|trainer|liga)"}
+JUNK = re.compile(r"horoskop|^statistiken \||gewinnspiel|zu gewinnen|bildstrecke|kreditkarte beantragen|rabatt|gutschein|prospekt|wettquoten|sudoku|kreuzworträtsel|anzeige:|sponsored|black friday|aktie kaufen oder|kursziel|deals?\b.*prozent", re.I)
 
 
 def category(it):
@@ -221,13 +224,15 @@ def category(it):
         return "wirtschaft"
     if c == "skandale":
         return "wirtschaft"
+    if c in ("schweiz", "auto") and not canton(text)[1] and FOREIGN.search(it["t"] + it.get("d", "")[:140]) and not SWISS.search(it["t"]):
+        return "welt"
     if c in ("schweiz", "auto") and ZH.search(it["t"]):
         return "zuerich"
     if c != "auto":
         return c
     if ECON.search(it["t"]):
         return "wirtschaft"
-    if SWISS.search(text) or canton(it["t"])[1]:
+    if SWISS.search(text) or canton(it["t"])[1] or (re.search(r"\bA\d{1,2}\b|autobahn|gotthard", it["t"], re.I) and not FOREIGN.search(text)):
         return "schweiz"
     return "welt"
 
