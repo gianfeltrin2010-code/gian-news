@@ -284,6 +284,9 @@ TEAMS = {"FC Barcelona": r"\bbarça\b|\bbarcelona\b|\bbarca\b", "HC Davos": r"hc
 JUNK = re.compile(r"horoskop|^statistiken \||gewinnspiel|zu gewinnen|bildstrecke|kreditkarte beantragen|rabatt|gutschein|prospekt|wettquoten|sudoku|kreuzworträtsel|anzeige:|sponsored|black friday|aktie kaufen oder|kursziel|deals?\b.*prozent", re.I)
 
 
+AUFRUF = re.compile(r"möchte wissen|sagt? (es )?uns|erzählt? uns|schreibt? uns|schickt? uns|verrat(e|et)? uns|community|umfrage|stimm(e|t)? ab|\bmach(t|e)? mit\b|(wie|was|wo|wer) \w+ (ihr|du) .*\?", re.I)
+
+
 def category(it):
     c, text = it["cat"], it["t"] + " " + it.get("d", "")
     if str(it.get("rb")).startswith("Ereignis"):
@@ -369,7 +372,7 @@ def importance(it):
         v += 0.8
     if JB.search(it["t"]):
         v += 1.2
-    return max(1, min(2 if it.get("rb") else 5, round(v)))
+    return max(1, min(2 if it.get("rb") or AUFRUF.search(it["t"]) else 5, round(v)))
 
 
 def alert_kind(it):

@@ -14,7 +14,7 @@ import newslib as N
 
 H, SR, BPM = 3600_000, 44100, 100
 BEAT = 60 / BPM
-STAND = 2  # erhöhen, wenn alle Filme neu gebaut werden sollen
+STAND = 3  # erhöhen, wenn alle Filme neu gebaut werden sollen
 STIMME = "M3"
 TRAUER = re.compile(r"\btot\b|\btote[nr]?\b|tödlich|getötet|gestorben|sterben|stirbt|starb|verletzt|opfer|leiche|missbrauch|messer|schuss|anschlag|krieg|vermisst|todes", re.I)
 
@@ -25,7 +25,7 @@ def slot(now):
 
 def pick(news, ki, now_ms):
     """Vier starke Themen ohne Sport, aus jedem Bereich höchstens zwei, dazu einmal Sport."""
-    pool = [i for i in news if not i.get("rb") and now_ms - i["at"] < 20 * H and (i.get("lang", "de") == "de" or (ki.get(i["id"]) or {}).get("t"))]
+    pool = [i for i in news if not i.get("rb") and not N.AUFRUF.search(i["t"] + " " + i.get("d", "") + " " + (ki.get(i["id"]) or {}).get("v", "")) and now_ms - i["at"] < 20 * H and (i.get("lang", "de") == "de" or (ki.get(i["id"]) or {}).get("t"))]
     pool.sort(key=lambda i: -B.rank(B.better(i, ki), now_ms))
     per, out, seen = {}, [], []
     for i in pool:
@@ -286,8 +286,11 @@ def main(state, voices=""):
     rd = lambda n, d: json.loads((state / n).read_text("utf-8")) if (state / n).exists() else d
     now, now_ms = datetime.now(ZoneInfo("Europe/Zurich")), int(time.time() * 1000)
     fid = f"film-{now:%Y%m%d}-{slot(now)}-{STAND}"
-    if rd("film.json", {}).get("id") == fid:
-        return print("Film ist schon da")
+    da, past = rd("film.json", {}), {i["id"] for i in rd("news.json", {"items": []})["items"] if i.get("rb")}
+    if str(da.get("id", "")).startswith(fid):
+        if not any(x.get("ref") in past for x in da["scenes"]):
+            return print("Film ist schon da")
+        fid += f"-{now:%H%M}"  # der alte erzählt Vergangenes als neu: ersetzen
     sc = plan(rd("news.json", {"items": []})["items"], rd("ki.json", {}), rd("market.json", {}).get("q", {}), now, now_ms)
     if not sc:
         return print("Zu wenig Stoff für einen Film")
