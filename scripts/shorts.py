@@ -24,17 +24,31 @@ def short(i, k):
     return {"id": "k-" + i["id"], "t": t, "cat": i["cat"], "s": i["s"], "u": i["u"], "ref": i["id"], "lines": lines}
 
 
-def digest(rows, now):
-    """Der Tag in einer Minute: die sechs stärksten Meldungen, je ein Satz."""
+def boerse(q, now_ms):
+    """Ein Satz zur Börse, nur mit frischen Kursen."""
+    out = []
+    for sym, name in (("^SSMI", "Der SMI"), ("^GSPC", "der S&P 500")):
+        x = q.get(sym) or {}
+        if x.get("price") and x.get("prev") and now_ms - x["time"] * 1000 < 14 * H:
+            c = round((x["price"] / x["prev"] - 1) * 100, 1)
+            out.append(f"{name} " + ("bleibt praktisch gleich" if abs(c) < 0.1 else f"{'steigt' if c > 0 else 'fällt'} um {str(abs(c)).replace('.', ',')} %"))
+    t = ", ".join(out) + "."
+    return t[0].upper() + t[1:] if out else ""
+
+
+def digest(rows, now, mk=""):
+    """Der Tag in einer Minute: die stärksten Meldungen, je ein Satz, dazu die Börse."""
     slot, label = ("abend", "Dein Abend") if now.hour >= 16 else ("mittag", "Dein Mittag") if now.hour >= 11 else ("morgen", "Dein Morgen")
     lines = [{"x": f"{label} in einer Minute. {B.DAY[now.weekday()]}, {now.day}. {B.MONTH[now.month - 1]}.", "img": rows[0][0].get("img"), "s": "Gian News"}]
     for i, k in rows:
         s = k["s"][0]
         lines.append({"x": s, "img": i.get("img"), "ref": i["id"], "s": i["s"]})
+    if mk:
+        lines.append({"x": mk, "s": "Börse"})
     return {"id": f"tag-{now:%Y%m%d}-{slot}", "t": f"{label} in einer Minute", "cat": "schweiz", "s": "mehrere Quellen", "u": "", "ref": rows[0][0]["id"], "lines": lines}
 
 
-def pick(news, ki, old, now_ms, now):
+def pick(news, ki, old, now_ms, now, q={}):
     pool = [i for i in news if now_ms - i["at"] < 20 * H and len((ki.get(i["id"]) or {}).get("s") or []) >= 2]
     pool.sort(key=lambda i: -B.heat(i, now_ms))
     have, out = {s["id"] for s in old}, []
@@ -45,7 +59,7 @@ def pick(news, ki, old, now_ms, now):
             per[i["cat"]] = per.get(i["cat"], 0) + 1
             top.append(i)
     if len(top) >= 4 and 5 <= now.hour <= 22:
-        d = digest([(i, ki[i["id"]]) for i in top[:6]], now)
+        d = digest([(i, ki[i["id"]]) for i in top[:6]], now, boerse(q, now_ms))
         if d["id"] not in have:
             out.append(d)
     out += [short(i, ki[i["id"]]) for i in pool if i.get("img") and "k-" + i["id"] not in have][: NEW - len(out)]
@@ -92,7 +106,7 @@ def main(state, voices=""):
     now_ms = int(time.time() * 1000)
     news, ki, old = rd("news.json", {"items": []})["items"], rd("ki.json", {}), rd("shorts.json", [])
     old = [s for s in old if now_ms - s["at"] < 40 * H]
-    films = pick(news, ki, old, now_ms, datetime.now(ZoneInfo("Europe/Zurich")))
+    films = pick(news, ki, old, now_ms, datetime.now(ZoneInfo("Europe/Zurich")), rd("market.json", {}).get("q", {}))
     out = state / "shorts"
     out.mkdir(exist_ok=True)
     if films:

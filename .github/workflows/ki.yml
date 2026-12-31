@@ -35,9 +35,9 @@ jobs:
         run: |
           mkdir -p daten ki
           git fetch --depth 1 origin data
-          git archive FETCH_HEAD public/news.json public/reels.json | tar -x -C daten
+          git archive FETCH_HEAD public/news.json public/reels.json public/market.json | tar -x -C daten
           if git fetch --depth 1 origin ki; then git archive FETCH_HEAD | tar -x -C ki; fi
-          cp daten/public/news.json daten/public/reels.json ki/
+          cp daten/public/*.json ki/
       - name: Modell holen
         run: |
           mkdir -p /tmp/l
@@ -63,7 +63,7 @@ jobs:
       - name: Sichern und veröffentlichen
         run: |
           cd ki
-          rm -f news.json reels.json
+          rm -f news.json reels.json market.json
           rm -rf .git
           git init -q -b ki
           git config user.name "github-actions[bot]"

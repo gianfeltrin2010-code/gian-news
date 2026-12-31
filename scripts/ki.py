@@ -74,7 +74,7 @@ def translate(i):
 
 def summary(i, txt):
     src = f"{i['t']}\n{i.get('d', '')}\n{txt}"
-    a = ask(REGEL + " Fasse nur die Meldung der Schlagzeile zusammen, andere Meldungen im Text lässt du weg. Schreibe für einen jungen Leser: drei kurze Sätze mit dem Wichtigsten (was, wo, wer, wie weiter). Dann ein Satz, warum das zählt oder was jetzt folgt, nur wenn es im Text steht, sonst leer. Dann eine konkrete, natürliche Frage, die man Kollegen beim Kaffee zu dieser Meldung stellen kann. Beginne sie nicht mit «Wie können wir».",
+    a = ask(REGEL + " Fasse nur die Meldung der Schlagzeile zusammen, andere Meldungen im Text lässt du weg. Schreibe für einen jungen Leser: drei kurze Sätze mit dem Wichtigsten (was, wo, wer, wie weiter). Dann ein Satz, warum das zählt oder was jetzt folgt, nur wenn es im Text steht, sonst leer. Dann eine konkrete, natürliche Frage, die man Kollegen beim Kaffee zu dieser Meldung stellen kann. Sie fragt nach Meinung oder Folgen («Was haltet ihr davon, dass …?», «Glaubt ihr, dass …?»), nie, ob jemand dabei war oder etwas gesehen hat. Bei Toten, Verletzten oder Verbrechen lässt du sie leer.",
             src, {"saetze": {"type": "array", "items": STR, "minItems": 2, "maxItems": 3}, "folge": STR, "frage": STR}, 420)
     s = [clean(x) for x in a["saetze"]]
     core = N.tokens(i["t"] + " " + i.get("d", "") + " " + txt[:500])
@@ -82,7 +82,11 @@ def summary(i, txt):
     f, q = clean(a["folge"]), clean(a["frage"])
     if len(s) < 2:
         return None
-    return {"s": s, "f": f if 20 < len(f) < 260 and sound(f, src) and f not in s else "", "q": q if q.endswith("?") and len(q) < 200 and sound(q, src) else ""}
+    return {"s": s, "f": f if 20 < len(f) < 260 and sound(f, src) and f not in s else "", "q": q if q.endswith("?") and not LEID.search(i["t"] + " " + " ".join(s)) and not re.search(r"\b(gesehen|gehört|erlebt|dabei)\b", q) and len(q) < 200 and sound(q, src) else ""}
+
+
+LEID = re.compile(r"\btot\b|tote[nr]?\b|tödlich|getötet|gestorben|verletzt|opfer|leiche|missbrauch|messer|schuss|geschlagen|angriff|anschlag|massaker|lawine|vermisst|unfall|terror", re.I)
+AUFRUF = re.compile(r"whatsapp|schick(t|en|e)? uns|schickt?\b.*(bild|foto|video)|deine meinung|umfrage|ticker|quiz|horoskop|gewinnspiel|liveticker", re.I)
 
 
 def score(i, now):
@@ -101,7 +105,7 @@ def main(state, server, model, minutes=9):
     rank = sorted([i for i in news if now - i["at"] < 30 * H], key=lambda i: -score(i, now))
     jobs = []
     foreign = [i for i in rank if i.get("lang", "de") != "de" and i["id"] not in old][:24]
-    own = [i for i in rank if i.get("lang", "de") == "de" and i["cat"] != "sport" and "news.google." not in i["u"] and "s" not in old.get(i["id"], {})]
+    own = [i for i in rank if i.get("lang", "de") == "de" and i["cat"] != "sport" and "news.google." not in i["u"] and "s" not in old.get(i["id"], {}) and not AUFRUF.search(i["t"] + " " + i.get("d", ""))]
     tops = [i for i in own if i["cat"] in ("welt", "wirtschaft", "schweiz")][:10] + [i for i in own if i["cat"] in ("zuerich", "skandale")][:4]
     vids = [dict(r, d="", imp=1, n=1) for r in reels if r.get("lang", "de") != "de" and r["id"] not in old and now - r["at"] < 72 * H][:12]
     for a in range(max(len(foreign), len(tops), len(vids))):
