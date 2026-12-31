@@ -255,6 +255,9 @@ def incident(it):
     text = it["t"] + ". " + it.get("d", "")
     low = text.lower()
     place, ct = canton(text)
+    if not ct and slug_ct(it):
+        ct = slug_ct(it)
+        place = "Kanton " + ct
     if not ct and not it.get("police"):
         return None
     if it.get("lang", "de") != "de" or it.get("s") in ("DIE ZEIT", "Bild", "Spiegel", "WELT", "FAZ") or re.search(r"neus?ten? (polizei)?meldungen", low):
@@ -287,6 +290,12 @@ JUNK = re.compile(r"horoskop|^statistiken \||gewinnspiel|zu gewinnen|bildstrecke
 AUFRUF = re.compile(r"möchte wissen|sagt? (es )?uns|erzählt? uns|schreibt? uns|schickt? uns|verrat(e|et)? uns|community|umfrage|stimm(e|t)? ab|\bmach(t|e)? mit\b|(wie|was|wo|wer) \w+ (ihr|du) .*\?", re.I)
 
 
+def slug_ct(it):
+    """20 Minuten schreibt den Kanton oft nur in die Adresse, zum Beispiel /story/ibach-sz-nach-…"""
+    m = re.search(r"20min\.ch/story/[a-z]+(?:-[a-z]+)?-(ag|zh|gr|lu|ur|sz|ow|nw|gl|zg|bs|bl|sh|sg|tg|ti|vd|vs)-", it.get("u") or "")
+    return m.group(1).upper() if m else None
+
+
 def category(it):
     c, text = it["cat"], it["t"] + " " + it.get("d", "")
     if str(it.get("rb")).startswith("Ereignis"):
@@ -299,9 +308,9 @@ def category(it):
         return "wirtschaft"
     if c == "skandale":
         return "wirtschaft"
-    if c in ("schweiz", "auto") and not canton(text)[1] and FOREIGN.search(it["t"] + it.get("d", "")[:140]) and not SWISS.search(it["t"]):
+    if c in ("schweiz", "auto") and not canton(text)[1] and not slug_ct(it) and FOREIGN.search(it["t"] + it.get("d", "")[:140]) and not SWISS.search(it["t"]):
         return "welt"
-    if c == "welt" and not FOREIGN.search(it["t"]) and ((it.get("lang", "de") == "de" and canton(it["t"])[1]) or CHORT.search(it["t"])):
+    if c == "welt" and not FOREIGN.search(it["t"]) and (slug_ct(it) or (it.get("lang", "de") == "de" and canton(it["t"])[1]) or CHORT.search(it["t"])):
         c = "schweiz"
     if c in ("schweiz", "auto") and ZH.search(it["t"]):
         return "zuerich"
@@ -309,7 +318,7 @@ def category(it):
         return c
     if ECON.search(it["t"]):
         return "wirtschaft"
-    if SWISS.search(text) or canton(it["t"])[1] or (re.search(r"\bA\d{1,2}\b|autobahn|gotthard", it["t"], re.I) and not FOREIGN.search(text)):
+    if SWISS.search(text) or slug_ct(it) or canton(it["t"])[1] or (re.search(r"\bA\d{1,2}\b|autobahn|gotthard", it["t"], re.I) and not FOREIGN.search(text)):
         return "schweiz"
     return "welt"
 

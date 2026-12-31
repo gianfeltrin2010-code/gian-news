@@ -44,7 +44,7 @@ def pick(news, ki, now_ms):
     return out + ([sp] if sp else [])
 
 
-TOT = re.compile(r"ums Leben|\btot\b|\bTote|tödlich|getötet|gestorben|starb|Todesopfer|Opfer|verletzt|Leiche|mort|décès|killed|dead|dies", re.I)
+TOT = re.compile(r"ums Leben|stirb|sterb|\btot\b|\bTote|tödlich|getötet|gestorben|starb|Todesopfer|Opfer|verletzt|Leiche|mort|décès|killed|dead|dies", re.I)
 
 
 def alt(i, k):

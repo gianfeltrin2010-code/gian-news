@@ -72,6 +72,20 @@ def translate(i):
     return {"t": t.rstrip("."), "d": d if d and sound(d, src) else ""}
 
 
+def wahr(saetze, src):
+    """Zweiter Durchgang: Das Modell vergleicht jeden Satz mit der Quelle. Nur bestätigte Sätze bleiben, im Zweifel fällt einer weg."""
+    saetze = [x for x in saetze if x]
+    if not saetze:
+        return []
+    a = ask("Du prüfst Sätze streng gegen eine Quelle. Schreibe zu jedem Satz zuerst kurz, was die Quelle dazu sagt: wer etwas tut, wem es geschieht, wer es meldet, wo und wann. Setze stimmt nur auf true, wenn der Satz genau das sagt. Sind Täter und Betroffene vertauscht, ist etwas dazuerfunden, wird eine Behauptung als Tatsache erzählt oder steht es nicht in der Quelle, ist es false.",
+            "Quelle:\n" + src[:3500] + "\n\nSätze:\n" + "\n".join(f"{n}. {x}" for n, x in enumerate(saetze, 1)),
+            {"pruefung": {"type": "array", "minItems": len(saetze), "maxItems": len(saetze), "items": {"type": "object", "properties": {"quelle_sagt": STR, "stimmt": {"type": "boolean"}}, "required": ["quelle_sagt", "stimmt"], "additionalProperties": False}}}, 480)["pruefung"]
+    for x, p in zip(saetze, a):
+        if not p["stimmt"]:
+            print("   gestrichen:", x, "| Quelle:", p["quelle_sagt"])
+    return [x for x, p in zip(saetze, a) if p["stimmt"]]
+
+
 def summary(i, txt):
     src = f"{i['t']}\n{i.get('d', '')}\n{txt}"
     if i.get("rb"):
@@ -84,7 +98,11 @@ def summary(i, txt):
     f, q = clean(a["folge"]), clean(a["frage"])
     if len(s) < 2:
         return None
-    return {"s": s, "f": f if 20 < len(f) < 260 and sound(f, src) and f not in s else "", "q": q if q.endswith("?") and not LEID.search(i["t"] + " " + " ".join(s)) and not re.search(r"\b(gesehen|gehört|erlebt|dabei)\b", q) and len(q) < 200 and sound(q, src) else ""}
+    gut = wahr(s + [f], src)
+    s, f = [x for x in s if x in gut], f if f in gut else ""
+    if len(s) < 2:
+        return None
+    return {"gp": 1, "s": s, "f": f if 20 < len(f) < 260 and sound(f, src) and f not in s else "", "q": q if q.endswith("?") and not LEID.search(i["t"] + " " + " ".join(s)) and not re.search(r"\b(gesehen|gehört|erlebt|dabei)\b", q) and len(q) < 200 and sound(q, src) else ""}
 
 
 def film(i, k):
@@ -93,7 +111,7 @@ def film(i, k):
     a = ask(REGEL + " Du schreibst für einen kurzen Nachrichtenfilm. Neu ist, was in der Schlagzeile steht. Liegt ein Ereignis aus dem Text schon länger zurück, ist es Vorgeschichte: Sag klar dazu, wann es war, und stelle es nie als heutige Neuigkeit dar. Sag die Meldung in einem oder zwei kurzen Sätzen, zusammen 12 bis 22 Wörter, so wie ein junger Moderator sie einem Freund erzählt: zuerst was passiert ist und wo, klar und lebendig, ohne Floskeln, ohne Übertreibung, ohne Fragen. Nenne dann die eine Zahl aus deinem Satz, die am meisten auffällt, als reine Ziffern, und das Wort dazu, zum Beispiel «Tote», «Millionen Franken» oder «Meter». Jahre, Daten, Uhrzeiten und Altersangaben zählen nicht. Gibt es keine auffällige Zahl, lass beide Felder leer.",
             src, {"satz": STR, "zahl": STR, "wort": STR}, 160)
     v, z, w = clean(a["satz"]), re.sub(r"['’ ]", "", a["zahl"].strip()), clean(a["wort"]).strip(".")
-    if not 40 < len(v) < 230 or not 7 <= len(v.split()) <= 30 or not sound(v, src):
+    if not 40 < len(v) < 230 or not 7 <= len(v.split()) <= 30 or not sound(v, src) or not wahr([v], src):
         return None
     out = {"v": v}
     if re.fullmatch(r"\d{1,7}", z) and int(z) > 2 and re.sub(r"['’ ]", "", v).find(z) >= 0 and 2 < len(w) < 26 and not re.search(r"\d|jahr|uhr|alt", w, re.I) and sound(w, src):
@@ -117,8 +135,8 @@ def main(state, server, model, minutes=9):
     except Exception:
         old = {}
     news = json.loads((Path(state) / "news.json").read_text("utf-8"))["items"]
-    for i in news:  # Texte zu Rückblicken, die ohne Datum entstanden sind, neu schreiben
-        if i.get("rb") and i["id"] in old and old[i["id"]].get("rb") != i["rb"]:
+    for i in news:  # Texte zu Rückblicken ohne Datum und alle ungeprüften neu schreiben
+        if i.get("rb") and i["id"] in old and old[i["id"]].get("rb") != i["rb"] or (old.get(i["id"]) or {}).get("s") and not old[i["id"]].get("gp"):
             old[i["id"]] = {k: v for k, v in old[i["id"]].items() if k in ("t", "d", "at")}
     reels = json.loads((Path(state) / "reels.json").read_text("utf-8"))["items"]
     rank = sorted([i for i in news if now - i["at"] < 30 * H], key=lambda i: -score(i, now))
