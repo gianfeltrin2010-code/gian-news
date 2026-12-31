@@ -47,7 +47,9 @@ jobs:
           curl -sfL --retry 3 -o /tmp/m.gguf "$MODELL"
           echo "$MODELL_SHA  /tmp/m.gguf" | sha256sum -c
       - name: Übersetzen und zusammenfassen
-        run: python scripts/ki.py ki "$(find /tmp/l -name llama-server -type f | head -1)" /tmp/m.gguf 17 --zeigen
+        run: |
+          pip install -q numpy
+          python scripts/ki.py ki "$(find /tmp/l -name llama-server -type f | head -1)" /tmp/m.gguf 17 --zeigen
       - uses: actions/cache@v6
         with:
           path: ~/stimme
