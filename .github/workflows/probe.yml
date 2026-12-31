@@ -13,10 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { m: supertonic, pkg: supertonic }
-          - { m: pocket, pkg: pocket-tts }
-          - { m: design, pkg: qwen-tts }
-          - { m: custom, pkg: qwen-tts }
+          - { m: klon06, pkg: qwen-tts }
+          - { m: klon17, pkg: qwen-tts }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

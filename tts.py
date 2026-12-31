@@ -54,7 +54,15 @@ else:
     import torch
     torch.set_num_threads(4)
     from qwen_tts import Qwen3TTSModel
-    if art == "design":
+    if art.startswith("klon"):
+        G = "0.6B" if art == "klon06" else "1.7B"
+        m = Qwen3TTSModel.from_pretrained(f"Qwen/Qwen3-TTS-12Hz-{G}-Base", device_map="cpu", dtype=torch.bfloat16, attn_implementation="sdpa")
+        import subprocess
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", "ton/design-er-1.mp3", "/tmp/ref.wav"], check=True)
+        pr = m.create_voice_clone_prompt(ref_audio="/tmp/ref.wav", ref_text=T[1])
+        for k, t in enumerate(T):
+            a = time.time(); w, sr = m.generate_voice_clone(text=t, language="German", voice_clone_prompt=pr); put("er", k, w[0], sr, time.time() - a)
+    elif art == "design":
         m = Qwen3TTSModel.from_pretrained("Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign", device_map="cpu", dtype=torch.bfloat16, attn_implementation="sdpa")
         V = {"er": "Junger deutscher Moderator, Muttersprachler, etwa 28 Jahre alt, warme, klare Stimme, locker und lebendig wie in einem gut gemachten Instagram-Reel, natürliche Betonung, zügiges Tempo.",
              "sie": "Junge deutsche Moderatorin, Muttersprachlerin, etwa 28 Jahre alt, warme, klare Stimme, locker und lebendig wie in einem gut gemachten Instagram-Reel, natürliche Betonung, zügiges Tempo."}
