@@ -9,7 +9,7 @@ import newslib as N
 
 PORT = 8099
 H = 3600_000
-REGEL = "Du bist Redaktor einer Schweizer Zeitung. Schreibe einfaches, korrektes Deutsch mit ss statt ß. Benutze nur Fakten aus dem Text. Erfinde nichts, rechne nichts um, werte nicht."
+REGEL = "Du bist Redaktor einer Schweizer Zeitung. Schreibe einfaches, korrektes Deutsch mit ss statt ß. Benutze nur Fakten aus dem Text. Erfinde nichts, rechne nichts um, werte nicht. Prüfe Grammatik und Fälle, bevor du antwortest."
 
 
 def ask(system, user, props, n=320):
@@ -64,7 +64,7 @@ def body_text(u):
 
 def translate(i):
     src = i["t"] + "\n" + i.get("d", "")
-    a = ask(REGEL + " Übersetze Schlagzeile und Kurztext ins Deutsche. Eigennamen bleiben. Ist kein Kurztext da, lass das Feld leer.",
+    a = ask(REGEL + " Übersetze Schlagzeile und Kurztext sinngemäss in flüssiges Zeitungsdeutsch, nicht Wort für Wort. Eigennamen bleiben, Länder und Orte auf Deutsch. Ist kein Kurztext da, lass das Feld leer.",
             f"Schlagzeile: {i['t']}\nKurztext: {i.get('d', '')}", {"schlagzeile": STR, "kurztext": STR})
     t, d = clean(a["schlagzeile"]), clean(a["kurztext"]) if i.get("d") else ""
     if not sound(t, src) or len(t) < 8 or len(t) > 200:
@@ -74,7 +74,7 @@ def translate(i):
 
 def summary(i, txt):
     src = f"{i['t']}\n{i.get('d', '')}\n{txt}"
-    a = ask(REGEL + " Fasse die Meldung für einen jungen Leser zusammen: drei kurze Sätze mit dem Wichtigsten (was, wo, wer, wie weiter). Dann ein Satz, warum das zählt oder was jetzt folgt, nur wenn es im Text steht, sonst leer. Dann eine offene Frage für ein Gespräch unter Kollegen.",
+    a = ask(REGEL + " Fasse die Meldung für einen jungen Leser zusammen: drei kurze Sätze mit dem Wichtigsten (was, wo, wer, wie weiter). Dann ein Satz, warum das zählt oder was jetzt folgt, nur wenn es im Text steht, sonst leer. Dann eine konkrete, natürliche Frage, die man Kollegen beim Kaffee zu dieser Meldung stellen kann. Beginne sie nicht mit «Wie können wir».",
             src, {"saetze": {"type": "array", "items": STR, "minItems": 2, "maxItems": 3}, "folge": STR, "frage": STR}, 420)
     s = [clean(x) for x in a["saetze"]]
     s = [x for x in s if 20 < len(x) < 260 and sound(x, src)]
@@ -109,7 +109,7 @@ def main(state, server, model, minutes=9):
         jobs += [("t", vids[a])] if a < len(vids) else []
     done = {"t": 0, "s": 0, "x": 0}
     if jobs:
-        srv = subprocess.Popen([server, "-m", model, "--port", str(PORT), "-c", "4096", "-np", "1", "--no-webui"], stdout=subprocess.DEVNULL, stderr=open("/tmp/llama.log", "w"))
+        srv = subprocess.Popen([server, "-m", model, "--port", str(PORT), "-c", "4096", "-np", "1", "--no-webui", "--reasoning-budget", "0"], stdout=subprocess.DEVNULL, stderr=open("/tmp/llama.log", "w"))
         try:
             for _ in range(120):
                 try:

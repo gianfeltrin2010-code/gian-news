@@ -7,13 +7,13 @@ permissions:
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 22
     strategy:
       fail-fast: false
       matrix:
         m:
-          - ggml-org/gemma-4-E4B-it-GGUF
-          - unsloth/Qwen3.5-4B-GGUF
+          - unsloth/gemma-4-26B-A4B-it-GGUF
+          - unsloth/Qwen3.5-35B-A3B-GGUF
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -35,7 +35,7 @@ jobs:
           P
           curl -sfL -o a.bin "$(cat u)"; case "$(cat u)" in *.zip) unzip -q a.bin;; *) tar xf a.bin;; esac
           find . -maxdepth 3 | head -40; S=$(find . -name 'llama-server*' -type f | head -1); S=$(realpath $S); chmod +x $S
-          F=$(curl -s "https://huggingface.co/api/models/${{ matrix.m }}" | python -c "import json,sys;f=[s['rfilename'] for s in json.load(sys.stdin)['siblings']];print(next(x for x in f if 'Q4_K_M' in x or 'Q4_0' in x))")
+          F=$(curl -s "https://huggingface.co/api/models/${{ matrix.m }}?blobs=true" | python -c "import json,sys;f=[(s.get('size',0),s['rfilename']) for s in json.load(sys.stdin)['siblings'] if s['rfilename'].endswith('.gguf') and '/' not in s['rfilename'] and 'mmproj' not in s['rfilename'] and 'mtp' not in s['rfilename']];print(max(x for x in f if x[0]<13.3e9)[1])")
           echo "Datei $F"; time curl -sfL -o m.gguf "https://huggingface.co/${{ matrix.m }}/resolve/main/$F"; ls -la m.gguf
           cd $GITHUB_WORKSPACE; for f in news reels; do curl -s -o /tmp/s/$f.json https://gianfeltrin2010-code.github.io/gian-news/data/$f.json; done
-          python scripts/ki.py /tmp/s $S /tmp/l/m.gguf 11 --zeigen; grep -iE "eval time|tokens per" /tmp/llama.log | tail -4
+          python scripts/ki.py /tmp/s $S /tmp/l/m.gguf 9 --zeigen; grep -iE "eval time|tokens per" /tmp/llama.log | tail -4
