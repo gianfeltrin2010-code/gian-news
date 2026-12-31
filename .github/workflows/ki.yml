@@ -23,7 +23,7 @@ env:
 jobs:
   ki:
     runs-on: ubuntu-latest
-    timeout-minutes: 85
+    timeout-minutes: 115
     env:
       GITHUB_TOKEN: ${{ github.token }}
     steps:
@@ -67,13 +67,13 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.cache/huggingface
-          key: qwen-tts-06b-1
+          key: stimme-voxcpm2-1
       - name: Film «Dein Tag» bauen
         run: |
           which sox || sudo apt-get install -y -qq sox
           pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu || true
-          pip install -q qwen-tts || true
-          pip install -q supertonic numpy || true
+          pip install -q voxcpm faster-whisper || true
+          pip install -q supertonic numpy scipy || true
           pip install -q --no-deps num2words
           python scripts/film.py ki ~/stimme || true
       - name: Mit Film veröffentlichen

@@ -1,0 +1,623 @@
+[
+{
+"y": 1397,
+"d": "",
+"t": "Die Medici gründen ihre Bank",
+"x": "Giovanni de' Medici verlegt sein Bankgeschäft nach Florenz.",
+"m": "Die Bank wächst zu einer der grössten Europas, mit Filialen in mehreren Städten. Statt Gold zu transportieren, nutzen Kaufleute Wechselbriefe: Man zahlt in Florenz ein und bekommt das Geld anderswo wieder.",
+"w": "Vertrauen und ein gutes Netz waren schon damals das eigentliche Kapital einer Bank.",
+"u": "https://de.wikipedia.org/w/index.php?search=Medici-Bank"
+},
+{
+"y": 1494,
+"d": "",
+"t": "Ein Mönch erklärt die Buchhaltung",
+"x": "Der Mönch Luca Pacioli beschreibt in einem gedruckten Buch die doppelte Buchführung.",
+"m": "Erfunden hat er sie nicht, venezianische Kaufleute arbeiteten schon so. Aber sein Buch verbreitet die Idee: Jede Buchung steht auf zwei Seiten, einmal im Soll, einmal im Haben.",
+"w": "Nach diesem Prinzip arbeitet bis heute jede Firma der Welt.",
+"u": "https://de.wikipedia.org/wiki/Luca_Pacioli"
+},
+{
+"y": 1602,
+"d": "20.3.",
+"t": "Die erste grosse Aktiengesellschaft",
+"x": "In den Niederlanden entsteht die Ostindien-Kompanie, die VOC.",
+"m": "Tausende Bürger geben Geld für den Gewürzhandel mit Asien und erhalten dafür Anteile. Diese lassen sich in Amsterdam weiterverkaufen, so entsteht der Handel mit Aktien.",
+"w": "Viele teilen sich das Risiko und den Gewinn: Das ist bis heute die Idee der Aktie.",
+"u": "https://de.wikipedia.org/wiki/Niederl%C3%A4ndische_Ostindien-Kompanie"
+},
+{
+"y": 1637,
+"d": "",
+"t": "Die Tulpenblase platzt",
+"x": "In den Niederlanden brechen im Februar die Preise für Tulpenzwiebeln ein.",
+"m": "Vorher wurden für seltene Zwiebeln absurde Summen vereinbart. Viele Käufer hatten nur Verträge und wollten schnell weiterverkaufen. Plötzlich fand sich niemand mehr.",
+"w": "Ein Preis hält nur, solange jemand bereit ist, ihn zu zahlen.",
+"u": "https://de.wikipedia.org/wiki/Tulpenmanie"
+},
+{
+"y": 1661,
+"d": "",
+"t": "Europas erste Banknoten",
+"x": "Die Stockholms Banco gibt als erste Bank Europas Banknoten aus.",
+"m": "Schwedens Kupfermünzen waren riesig und schwer, Papier war praktischer. Die Bank druckte aber bald mehr Scheine, als sie decken konnte, und ging unter.",
+"w": "Papiergeld lebt vom Vertrauen, dass nicht zu viel davon gedruckt wird.",
+"u": "https://de.wikipedia.org/wiki/Stockholms_Banco"
+},
+{
+"y": 1694,
+"d": "27.7.",
+"t": "Die Bank of England entsteht",
+"x": "England braucht Geld für den Krieg gegen Frankreich und gründet eine Bank.",
+"m": "Private Anleger leihen dem Staat Geld und dürfen dafür eine Bank führen. Aus dieser Notlösung wird mit der Zeit die Zentralbank Grossbritanniens.",
+"w": "Viele Zentralbanken nahmen sich später dieses Haus als Vorbild.",
+"u": "https://de.wikipedia.org/wiki/Bank_of_England"
+},
+{
+"y": 1720,
+"d": "",
+"t": "Auch Newton verliert Geld",
+"x": "In London stürzt die Aktie der South Sea Company ab.",
+"m": "Die Firma versprach riesige Gewinne aus dem Südamerikahandel, den es kaum gab. Der Kurs stieg in wenigen Monaten auf ein Vielfaches und fiel dann zusammen. Auch der Physiker Isaac Newton soll viel verloren haben.",
+"w": "Klug sein schützt nicht vor einer Blase.",
+"u": "https://de.wikipedia.org/wiki/S%C3%BCdseeblase"
+},
+{
+"y": 1720,
+"d": "",
+"t": "John Law und das Papiergeld",
+"x": "In Frankreich bricht das Papiergeldsystem des Schotten John Law zusammen.",
+"m": "Law verband eine Notenbank mit einer Handelsfirma für das Gebiet am Mississippi. Er druckte immer mehr Geld, um den Aktienkurs zu stützen, bis niemand mehr daran glaubte.",
+"w": "Wer Kurse mit frischem Geld stützt, verschiebt das Problem meist nur.",
+"u": "https://de.wikipedia.org/wiki/John_Law"
+},
+{
+"y": 1792,
+"d": "17.5.",
+"t": "Ein Vertrag unter einer Platane",
+"x": "24 Händler unterschreiben in New York das Buttonwood-Abkommen.",
+"m": "Sie einigen sich auf feste Gebühren und darauf, bevorzugt miteinander zu handeln. Der Name kommt von der Platane an der Wall Street, unter der sie sich getroffen haben sollen.",
+"w": "Daraus wurde die New York Stock Exchange.",
+"u": "https://de.wikipedia.org/w/index.php?search=Buttonwood%20Agreement"
+},
+{
+"y": 1850,
+"d": "7.5.",
+"t": "Die Schweiz bekommt ihren Franken",
+"x": "Das Bundesgesetz über das Münzwesen macht den Franken zur Währung der ganzen Schweiz.",
+"m": "Vorher prägten Kantone und Städte eigene Münzen, im Umlauf waren Hunderte verschiedene Sorten. Die ersten neuen Münzen liess der Bund im Ausland prägen.",
+"w": "Eine gemeinsame Währung machte aus vielen kleinen Märkten einen grossen.",
+"u": "https://de.wikipedia.org/wiki/Schweizer_Franken"
+},
+{
+"y": 1856,
+"d": "5.7.",
+"t": "Eine Bank für die Eisenbahn",
+"x": "Alfred Escher gründet in Zürich die Schweizerische Kreditanstalt.",
+"m": "Er braucht Geld für den Bau von Eisenbahnen und will nicht von ausländischen Banken abhängen. Später wird daraus die Credit Suisse, die 2023 von der UBS übernommen wird.",
+"w": "Grosse Bauwerke brauchen Banken, die langfristig Geld geben.",
+"u": "https://de.wikipedia.org/wiki/Credit_Suisse"
+},
+{
+"y": 1869,
+"d": "24.9.",
+"t": "Der erste Schwarze Freitag",
+"x": "Zwei Spekulanten wollen in New York den Goldmarkt beherrschen und scheitern.",
+"m": "Jay Gould und James Fisk kauften Gold, um den Preis hochzutreiben. Dann verkaufte die Regierung selber Gold, und der Preis stürzte in Minuten ab.",
+"w": "Wer einen ganzen Markt kontrollieren will, wird oft selber überrollt.",
+"u": "https://de.wikipedia.org/w/index.php?search=Schwarzer%20Freitag%20%281869%29"
+},
+{
+"y": 1873,
+"d": "9.5.",
+"t": "Der Gründerkrach in Wien",
+"x": "An der Wiener Börse brechen die Kurse ein.",
+"m": "In den Jahren davor waren Hunderte Firmen gegründet worden, viele nur, um Aktien zu verkaufen. Die Krise griff auf Deutschland und die USA über, das Wachstum blieb lange schwach.",
+"w": "Auf Euphorie bei Neugründungen folgt oft ein harter Test.",
+"u": "https://de.wikipedia.org/wiki/Gr%C3%BCnderkrach"
+},
+{
+"y": 1896,
+"d": "26.5.",
+"t": "Zwölf Firmen, eine Zahl",
+"x": "Charles Dow veröffentlicht zum ersten Mal den Dow Jones Industrial Average.",
+"m": "Er zählte die Kurse von zwölf Firmen zusammen und teilte durch zwölf. So sah man auf einen Blick, ob der Markt steigt oder fällt. Heute sind es 30 Firmen.",
+"w": "Ein Index macht aus vielen Kursen eine einfache Antwort.",
+"u": "https://de.wikipedia.org/wiki/Dow_Jones_Industrial_Average"
+},
+{
+"y": 1907,
+"d": "20.6.",
+"t": "Die Nationalbank öffnet",
+"x": "Die Schweizerische Nationalbank nimmt in Bern und Zürich ihren Betrieb auf.",
+"m": "Vorher gaben Dutzende Banken eigene Noten heraus. Nun durfte nur noch eine Stelle Banknoten drucken. Der Sitz wurde auf Bern und Zürich verteilt, ein typischer Kompromiss.",
+"w": "Seither gibt es nur noch einen Herausgeber für unsere Banknoten.",
+"u": "https://de.wikipedia.org/wiki/Schweizerische_Nationalbank"
+},
+{
+"y": 1907,
+"d": "",
+"t": "Ein Banker rettet die Banken",
+"x": "In New York stürmen Sparer die Banken, und J. P. Morgan organisiert die Rettung.",
+"m": "Eine Zentralbank gab es in den USA nicht. Morgan holte die wichtigsten Banker in sein Haus und liess sie erst gehen, als das Geld für die Rettung zusammen war.",
+"w": "Der Schock war ein Grund, warum die USA sechs Jahre später das Fed gründeten.",
+"u": "https://de.wikipedia.org/w/index.php?search=Panik%20von%201907"
+},
+{
+"y": 1913,
+"d": "23.12.",
+"t": "Die USA gründen das Fed",
+"x": "Präsident Woodrow Wilson unterschreibt das Gesetz für die Notenbank der USA.",
+"m": "Das Federal Reserve System besteht aus zwölf regionalen Banken und einer Leitung in Washington. Es soll Paniken wie 1907 verhindern.",
+"w": "Heute bewegt kaum eine Institution die Märkte so stark wie das Fed.",
+"u": "https://de.wikipedia.org/wiki/Federal_Reserve_System"
+},
+{
+"y": 1914,
+"d": "31.7.",
+"t": "Die Wall Street bleibt zu",
+"x": "Kurz vor dem Ersten Weltkrieg schliesst die New Yorker Börse.",
+"m": "Man befürchtete, dass Europäer alle amerikanischen Aktien auf einmal verkaufen. Der normale Handel ruhte rund vier Monate, so lange wie nie sonst.",
+"w": "Wenn niemand kaufen will, hilft manchmal nur eine Pause.",
+"u": "https://de.wikipedia.org/wiki/New_York_Stock_Exchange"
+},
+{
+"y": 1920,
+"d": "",
+"t": "Ponzi und das Schneeballsystem",
+"x": "In Boston fliegt der Betrüger Charles Ponzi auf.",
+"m": "Er versprach 50 Prozent Gewinn in 45 Tagen. In Wahrheit zahlte er alte Anleger mit dem Geld der neuen aus. Sobald keine neuen mehr kamen, brach alles zusammen.",
+"w": "Hoher Gewinn ohne Risiko ist das deutlichste Warnzeichen für Betrug.",
+"u": "https://de.wikipedia.org/wiki/Charles_Ponzi"
+},
+{
+"y": 1923,
+"d": "15.11.",
+"t": "Ein Dollar für 4,2 Billionen Mark",
+"x": "Deutschland führt die Rentenmark ein und beendet die Hyperinflation.",
+"m": "Der Staat hatte nach dem Krieg massenhaft Geld gedruckt. Am Schluss kostete ein Dollar 4,2 Billionen Mark, Löhne wurden täglich ausbezahlt und sofort ausgegeben.",
+"w": "Wer Bargeld gespart hatte, verlor alles. Wer Schulden hatte, war sie los.",
+"u": "https://de.wikipedia.org/wiki/Deutsche_Inflation_1914_bis_1923"
+},
+{
+"y": 1929,
+"d": "24.10.",
+"t": "Der Schwarze Donnerstag",
+"x": "An der New Yorker Börse beginnt der grosse Kurssturz.",
+"m": "Millionen Aktien wechselten an einem Tag den Besitzer. Viele Anleger hatten mit geliehenem Geld gekauft und mussten verkaufen. Es folgte die Weltwirtschaftskrise.",
+"w": "Geliehenes Geld macht aus einem Rückgang schnell einen Absturz.",
+"u": "https://de.wikipedia.org/wiki/Schwarzer_Donnerstag"
+},
+{
+"y": 1930,
+"d": "17.5.",
+"t": "Die Bank der Zentralbanken",
+"x": "In Basel beginnt die Bank für Internationalen Zahlungsausgleich ihre Arbeit.",
+"m": "Sie sollte zuerst die deutschen Zahlungen nach dem Ersten Weltkrieg abwickeln. Heute treffen sich dort die Chefs der Zentralbanken, und von dort kommen die Basler Kapitalregeln.",
+"w": "Darum heissen die wichtigsten Regeln für Banken nach einer Schweizer Stadt.",
+"u": "https://de.wikipedia.org/wiki/Bank_f%C3%BCr_Internationalen_Zahlungsausgleich"
+},
+{
+"y": 1933,
+"d": "6.3.",
+"t": "Alle Banken schliessen",
+"x": "Zwei Tage nach seinem Amtsantritt schliesst Präsident Roosevelt alle Banken der USA.",
+"m": "Aus Angst holten die Menschen ihr Erspartes ab. In der Pause wurden die Banken geprüft, nur gesunde durften öffnen. Danach brachten viele ihr Geld zurück.",
+"w": "Eine ehrliche Prüfung kann Vertrauen schneller zurückbringen als ein Versprechen.",
+"u": "https://de.wikipedia.org/w/index.php?search=Emergency%20Banking%20Act"
+},
+{
+"y": 1933,
+"d": "5.4.",
+"t": "Gold abgeben, bitte",
+"x": "In den USA müssen Private ihr Gold dem Staat verkaufen.",
+"m": "Roosevelt verbot den Besitz grösserer Mengen Gold. Der Staat zahlte rund 20 Dollar pro Unze und setzte den Preis kurz darauf auf 35 Dollar.",
+"w": "Auch als sicher geltende Anlagen hängen von Gesetzen ab.",
+"u": "https://de.wikipedia.org/wiki/Goldverbot"
+},
+{
+"y": 1936,
+"d": "26.9.",
+"t": "Der Franken wird abgewertet",
+"x": "Der Bundesrat beschliesst, den Franken um rund 30 Prozent abzuwerten.",
+"m": "Die Schweiz hatte lange am Goldpreis festgehalten, während andere Länder ihre Währung verbilligten. Exporte und Tourismus litten. Nach der Abwertung erholte sich die Wirtschaft.",
+"w": "Ein starker Franken hat seinen Preis, das gilt bis heute.",
+"u": "https://de.wikipedia.org/wiki/Schweizer_Franken"
+},
+{
+"y": 1944,
+"d": "22.7.",
+"t": "Eine neue Ordnung für das Geld",
+"x": "44 Staaten einigen sich in Bretton Woods auf feste Wechselkurse.",
+"m": "Die Währungen hingen am Dollar, der Dollar am Gold, zu 35 Dollar pro Unze. Dazu entstanden der Internationale Währungsfonds und die Weltbank.",
+"w": "Das System hielt bis 1971 und machte den Dollar zur wichtigsten Währung.",
+"u": "https://de.wikipedia.org/wiki/Bretton-Woods-System"
+},
+{
+"y": 1948,
+"d": "20.6.",
+"t": "40 Mark für jeden",
+"x": "In Westdeutschland kommt die D-Mark.",
+"m": "Jede Person bekam zuerst 40 Mark. Fast über Nacht füllten sich die Schaufenster, weil Händler ihre Waren wieder für echtes Geld verkaufen wollten. Sparguthaben wurden aber stark gekürzt.",
+"w": "Funktionierendes Geld ist die Grundlage für jeden Markt.",
+"u": "https://de.wikipedia.org/wiki/W%C3%A4hrungsreform_1948_(Westdeutschland)"
+},
+{
+"y": 1950,
+"d": "",
+"t": "Das Abendessen ohne Portemonnaie",
+"x": "In New York startet der Diners Club, die erste Karte für viele Restaurants.",
+"m": "Der Legende nach hatte Gründer Frank McNamara beim Essen sein Geld vergessen. Die erste Karte war aus Karton und galt in wenigen Lokalen.",
+"w": "Verdient wurde schon damals an einer Gebühr, die das Restaurant bezahlt.",
+"u": "https://de.wikipedia.org/wiki/Diners_Club"
+},
+{
+"y": 1957,
+"d": "4.3.",
+"t": "500 Firmen in einer Zahl",
+"x": "In den USA startet der Aktienindex S&P 500.",
+"m": "Er umfasst 500 grosse Firmen und gewichtet sie nach ihrem Börsenwert. Grosse Firmen zählen also mehr als kleine.",
+"w": "Heute folgen ihm Fonds mit Billionen von Dollar.",
+"u": "https://de.wikipedia.org/w/index.php?search=S%26P%20500"
+},
+{
+"y": 1967,
+"d": "27.6.",
+"t": "Geld aus der Wand",
+"x": "In Enfield bei London nimmt Barclays einen der ersten Geldautomaten in Betrieb.",
+"m": "Karten gab es noch keine. Man schob einen speziellen Check in den Schlitz und tippte eine Nummer ein. Auf einmal gab es zehn Pfund.",
+"w": "Die PIN mit vier Ziffern stammt aus dieser Zeit.",
+"u": "https://de.wikipedia.org/w/index.php?search=Geldautomat"
+},
+{
+"y": 1971,
+"d": "8.2.",
+"t": "Eine Börse ohne Saal",
+"x": "In New York startet die Nasdaq, die erste elektronische Börse.",
+"m": "Statt in einem Saal zu rufen, sahen Händler die Preise auf Bildschirmen. Junge Technologiefirmen wie Apple und Microsoft gingen später dorthin.",
+"w": "Heute läuft fast der gesamte Börsenhandel elektronisch.",
+"u": "https://de.wikipedia.org/wiki/NASDAQ"
+},
+{
+"y": 1971,
+"d": "15.8.",
+"t": "Nixon löst den Dollar vom Gold",
+"x": "An einem Sonntagabend verkündet Präsident Nixon am Fernsehen das Ende der Goldbindung.",
+"m": "Andere Staaten hatten immer mehr Dollar gegen Gold getauscht, und die Reserven schrumpften. Zwei Jahre später wurden die Wechselkurse der grossen Währungen frei.",
+"w": "Seither ist Geld durch Vertrauen gedeckt, nicht mehr durch Metall.",
+"u": "https://de.wikipedia.org/wiki/Nixon-Schock"
+},
+{
+"y": 1973,
+"d": "",
+"t": "Eine Formel für Optionen",
+"x": "Fischer Black und Myron Scholes veröffentlichen eine Formel, um den Preis von Optionen zu berechnen.",
+"m": "Im selben Jahr öffnete in Chicago die erste Börse für Optionen. Händler tippten die Formel bald in Taschenrechner. Scholes und Robert Merton erhielten 1997 den Wirtschaftsnobelpreis.",
+"w": "Aus Mathematik wurde ein riesiger Markt.",
+"u": "https://de.wikipedia.org/wiki/Black-Scholes-Modell"
+},
+{
+"y": 1973,
+"d": "17.10.",
+"t": "Das Öl wird zur Waffe",
+"x": "Arabische Ölländer drosseln die Förderung, der Preis vervierfacht sich fast.",
+"m": "Grund war der Krieg gegen Israel. In der Schweiz gab es drei autofreie Sonntage. Preise und Arbeitslosigkeit stiegen in vielen Ländern gleichzeitig.",
+"w": "Energie steckt in fast jedem Preis.",
+"u": "https://de.wikipedia.org/wiki/%C3%96lpreiskrise"
+},
+{
+"y": 1973,
+"d": "3.5.",
+"t": "SWIFT verbindet die Banken",
+"x": "239 Banken gründen in Brüssel die Organisation SWIFT.",
+"m": "Vorher schickten sich Banken Aufträge per Telex, langsam und fehleranfällig. SWIFT verschickt selber kein Geld, sondern sichere Nachrichten zwischen Banken.",
+"w": "Jede Auslandszahlung mit BIC nutzt diese Idee.",
+"u": "https://de.wikipedia.org/wiki/SWIFT"
+},
+{
+"y": 1974,
+"d": "26.6.",
+"t": "Die Bank, die mitten am Tag schloss",
+"x": "Die Kölner Herstatt-Bank wird geschlossen, weil sie sich mit Devisen verspekuliert hat.",
+"m": "In Europa hatten Partner schon bezahlt, in New York war noch nicht ausgezahlt worden. Das Geld war weg.",
+"w": "Dieses Risiko bei Zahlungen heisst bis heute Herstatt-Risiko.",
+"u": "https://de.wikipedia.org/wiki/Herstatt-Bank"
+},
+{
+"y": 1976,
+"d": "",
+"t": "Ein Fonds, über den alle lachten",
+"x": "John Bogle bringt mit Vanguard den ersten Indexfonds für Private heraus.",
+"m": "Er wollte den Markt nicht schlagen, sondern günstig abbilden. Der Start brachte viel weniger Geld als erhofft, Spötter sprachen von Bogles Torheit.",
+"w": "Heute stecken Billionen in solchen Fonds, weil tiefe Kosten langfristig viel ausmachen.",
+"u": "https://de.wikipedia.org/wiki/John_C._Bogle"
+},
+{
+"y": 1977,
+"d": "",
+"t": "Der Skandal von Chiasso",
+"x": "In der Filiale Chiasso der Kreditanstalt fliegt ein riesiger Betrug auf.",
+"m": "Kundengeld war heimlich in eine Firma in Liechtenstein geflossen. Der Verlust betrug über eine Milliarde Franken. Kurz darauf vereinbarten die Banken strengere Regeln, wen sie als Kunden annehmen.",
+"w": "Dass Banken heute genau fragen, woher Geld kommt, hat auch hier seinen Anfang.",
+"u": "https://de.wikipedia.org/wiki/Chiasso-Skandal"
+},
+{
+"y": 1980,
+"d": "27.3.",
+"t": "Die Brüder und das Silber",
+"x": "Der Silberpreis stürzt ab und ruiniert die Brüder Hunt fast.",
+"m": "Die texanischen Ölerben hatten einen grossen Teil des Silbers gekauft und den Preis auf fast 50 Dollar getrieben. Dann verschärfte die Börse die Regeln, und sie konnten nicht mehr nachzahlen.",
+"w": "Wer mit Kredit spekuliert, bestimmt nicht selber, wann Schluss ist.",
+"u": "https://de.wikipedia.org/wiki/Silberspekulation_der_Br%C3%BCder_Hunt"
+},
+{
+"y": 1980,
+"d": "12.12.",
+"t": "Apple geht an die Börse",
+"x": "Die Aktie von Apple startet zu 22 Dollar.",
+"m": "Schon am ersten Tag stieg der Kurs deutlich, und viele Angestellte wurden Millionäre. Seither wurde die Aktie mehrmals aufgeteilt.",
+"w": "Es gab lange Jahre, in denen Apple fast pleite war. Geduld war nicht immer bequem.",
+"u": "https://de.wikipedia.org/wiki/Apple"
+},
+{
+"y": 1987,
+"d": "19.10.",
+"t": "Der Schwarze Montag",
+"x": "Der Dow Jones verliert an einem einzigen Tag 22,6 Prozent.",
+"m": "Computerprogramme verkauften automatisch, sobald die Kurse fielen, und drückten sie damit weiter. Einen klaren Auslöser fand man nie.",
+"w": "Seither halten Börsen den Handel bei starken Stürzen kurz an.",
+"u": "https://de.wikipedia.org/w/index.php?search=Schwarzer%20Montag"
+},
+{
+"y": 1988,
+"d": "30.6.",
+"t": "Der SMI startet",
+"x": "Der Swiss Market Index startet mit 1500 Punkten.",
+"m": "Er enthält die 20 grössten Titel der Schweizer Börse. Nestlé, Novartis und Roche machen einen grossen Teil aus.",
+"w": "Wer den SMI kauft, kauft also vor allem Nahrung und Medikamente.",
+"u": "https://de.wikipedia.org/wiki/Swiss_Market_Index"
+},
+{
+"y": 1989,
+"d": "29.12.",
+"t": "Japans Börse auf dem Gipfel",
+"x": "Der Nikkei erreicht 38'916 Punkte und fällt danach jahrelang.",
+"m": "Aktien und Boden waren in Japan extrem teuer geworden. Nach dem Platzen der Blase dauerte es bis 2024, bis der Index wieder so hoch stand.",
+"w": "Auch ein ganzer Markt kann Jahrzehnte brauchen. Darum streut man über viele Länder.",
+"u": "https://de.wikipedia.org/w/index.php?search=Japanische%20Blasen%C3%B6konomie"
+},
+{
+"y": 1992,
+"d": "16.9.",
+"t": "Der Mann gegen die Bank of England",
+"x": "Grossbritannien muss das Pfund aus dem europäischen Währungssystem nehmen.",
+"m": "George Soros und andere hatten auf ein schwächeres Pfund gewettet. Die Zentralbank kaufte Pfund und erhöhte die Zinsen, aber es half nichts. Soros verdiente rund eine Milliarde Dollar.",
+"w": "Ein fester Wechselkurs hält nur, wenn die Wirtschaft dazu passt.",
+"u": "https://de.wikipedia.org/wiki/Schwarzer_Mittwoch"
+},
+{
+"y": 1993,
+"d": "22.1.",
+"t": "Der ETF kommt in die USA",
+"x": "In den USA wird der ETF auf den S&P 500 aufgelegt, bekannt als Spider.",
+"m": "Ein ETF lässt sich wie eine Aktie den ganzen Tag handeln, enthält aber einen ganzen Index. In Kanada gab es so etwas schon seit 1990.",
+"w": "Heute gibt es weltweit Tausende davon.",
+"u": "https://de.wikipedia.org/wiki/Exchange-traded_fund"
+},
+{
+"y": 1995,
+"d": "26.2.",
+"t": "Ein Händler bringt eine Bank zu Fall",
+"x": "Die Barings Bank, über 200 Jahre alt, ist pleite.",
+"m": "Der 28-jährige Händler Nick Leeson hatte in Singapur Verluste auf einem geheimen Konto versteckt, mit der Nummer 88888. Am Schluss waren es über 800 Millionen Pfund.",
+"w": "Wer handelt, darf sich nicht selber kontrollieren. Darum trennen Banken das heute streng.",
+"u": "https://de.wikipedia.org/wiki/Barings_Bank"
+},
+{
+"y": 1997,
+"d": "2.7.",
+"t": "Thailand gibt den Baht frei",
+"x": "Thailand kann seinen festen Wechselkurs nicht mehr halten, und die Asienkrise beginnt.",
+"m": "Firmen hatten sich in Dollar verschuldet und in der eigenen Währung verdient. Als der Baht fiel, wurden die Schulden unbezahlbar. Die Krise erfasste halb Asien.",
+"w": "Schulden in fremder Währung sind ein doppeltes Risiko.",
+"u": "https://de.wikipedia.org/wiki/Asienkrise"
+},
+{
+"y": 1998,
+"d": "29.6.",
+"t": "Aus zwei Banken wird die UBS",
+"x": "Bankgesellschaft und Bankverein schliessen sich zur neuen UBS zusammen.",
+"m": "Es entstand eine der grössten Banken der Welt. Zehn Jahre später musste der Staat sie stützen, 25 Jahre später übernahm sie die Credit Suisse.",
+"w": "Grösse bringt Macht, aber auch die Frage: Was, wenn so eine Bank wankt?",
+"u": "https://de.wikipedia.org/wiki/UBS"
+},
+{
+"y": 1999,
+"d": "1.1.",
+"t": "Der Euro ist da",
+"x": "Elf Länder führen den Euro ein, zuerst nur auf dem Konto.",
+"m": "Drei Jahre lang gab es ihn nur bei Überweisungen und an der Börse. Am 1. Januar 2002 kamen die Münzen und Scheine. Heute zahlen über 340 Millionen Menschen damit.",
+"w": "Ein Geld für viele Länder heisst auch: ein Leitzins für alle.",
+"u": "https://de.wikipedia.org/wiki/Euro"
+},
+{
+"y": 2000,
+"d": "10.3.",
+"t": "Die Internetblase erreicht den Gipfel",
+"x": "Die Nasdaq schliesst bei 5048 Punkten, danach geht es steil bergab.",
+"m": "Firmen ohne Gewinn waren Milliarden wert, oft reichte ein .com im Namen. In gut zwei Jahren verlor der Index fast 80 Prozent. Amazon überlebte, viele andere nicht.",
+"w": "Die Idee Internet war richtig, der Preis war falsch.",
+"u": "https://de.wikipedia.org/wiki/Dotcom-Blase"
+},
+{
+"y": 2001,
+"d": "2.10.",
+"t": "Die Swissair bleibt am Boden",
+"x": "Die Flugzeuge der Swissair bleiben stehen, weil das Geld ausgeht.",
+"m": "Die Firma hatte viele ausländische Airlines gekauft, die Verluste machten. Tausende Passagiere sassen fest. Früher galt die Swissair als fliegende Bank.",
+"w": "Ein guter Name bezahlt keine Rechnungen, dafür braucht es flüssiges Geld.",
+"u": "https://de.wikipedia.org/wiki/Swissair"
+},
+{
+"y": 2001,
+"d": "2.12.",
+"t": "Enron meldet Konkurs",
+"x": "Der Energiekonzern Enron bricht zusammen.",
+"m": "Die Firma versteckte Schulden in Tochterfirmen und zeigte Gewinne, die es nicht gab. Auch die grosse Prüfgesellschaft Arthur Andersen ging daran zugrunde.",
+"w": "Danach machten die USA strengere Regeln für Bilanzen und Prüfer.",
+"u": "https://de.wikipedia.org/wiki/Enron"
+},
+{
+"y": 2007,
+"d": "14.9.",
+"t": "Schlange stehen vor der Bank",
+"x": "Vor den Filialen der britischen Northern Rock stehen lange Schlangen.",
+"m": "Die Bank finanzierte Hypotheken mit kurzfristig geliehenem Geld. Als niemand mehr leihen wollte, brauchte sie Hilfe der Zentralbank, und die Kunden holten ihr Geld.",
+"w": "Langfristig verleihen und kurzfristig borgen ist das Grundrisiko jeder Bank.",
+"u": "https://de.wikipedia.org/wiki/Northern_Rock"
+},
+{
+"y": 2008,
+"d": "15.9.",
+"t": "Lehman Brothers ist pleite",
+"x": "Die Investmentbank Lehman Brothers meldet Insolvenz an.",
+"m": "Sie sass auf faulen Hypotheken und hatte kaum eigenes Geld. Es war der grösste Konkurs in der Geschichte der USA. Danach traute keine Bank mehr der anderen.",
+"w": "Eine einzelne Bank kann das ganze System anstecken.",
+"u": "https://de.wikipedia.org/w/index.php?search=Lehman%20Brothers"
+},
+{
+"y": 2008,
+"d": "16.10.",
+"t": "Der Bund rettet die UBS",
+"x": "Bundesrat und Nationalbank stützen die UBS.",
+"m": "Der Bund gab 6 Milliarden Franken, und die Nationalbank übernahm faule Papiere der Bank. Am Schluss machte der Staat dabei sogar Gewinn.",
+"w": "Aus dieser Rettung entstand die Schweizer Debatte über Too big to fail.",
+"u": "https://de.wikipedia.org/wiki/UBS"
+},
+{
+"y": 2008,
+"d": "11.12.",
+"t": "Madoff wird verhaftet",
+"x": "In New York wird Bernard Madoff verhaftet, der Mann hinter dem grössten Schneeballsystem.",
+"m": "Jahrzehntelang zeigte er Kunden schöne, gleichmässige Gewinne, die erfunden waren. Auf dem Papier fehlten rund 65 Milliarden Dollar. Er bekam 150 Jahre Gefängnis.",
+"w": "Gewinne ohne Schwankungen sollten misstrauisch machen.",
+"u": "https://de.wikipedia.org/wiki/Bernard_L._Madoff"
+},
+{
+"y": 2009,
+"d": "3.1.",
+"t": "Der erste Block von Bitcoin",
+"x": "Eine Person mit dem Namen Satoshi Nakamoto erzeugt den ersten Bitcoin-Block.",
+"m": "Darin versteckt ist eine Schlagzeile der Times über die Bankenrettung. Wer Nakamoto wirklich ist, weiss man bis heute nicht.",
+"w": "Die Menge ist auf 21 Millionen begrenzt, der Preis schwankt trotzdem stark.",
+"u": "https://de.wikipedia.org/wiki/Bitcoin"
+},
+{
+"y": 2010,
+"d": "6.5.",
+"t": "Der Absturz in Minuten",
+"x": "Der Dow Jones fällt in wenigen Minuten um rund 1000 Punkte und erholt sich gleich wieder.",
+"m": "Automatische Programme verkauften sich gegenseitig in den Keller. Einzelne Aktien kosteten kurz nur noch einen Cent.",
+"w": "Wer mit Limite handelt, ist in solchen Minuten besser geschützt.",
+"u": "https://de.wikipedia.org/wiki/Flash_Crash"
+},
+{
+"y": 2010,
+"d": "22.5.",
+"t": "Zwei Pizzas für 10'000 Bitcoin",
+"x": "Ein Programmierer aus Florida bezahlt zwei Pizzas mit 10'000 Bitcoin.",
+"m": "Damals waren das etwa 40 Dollar. Es gilt als erster Kauf einer echten Ware mit Bitcoin. Später wäre der Betrag Hunderte Millionen wert gewesen.",
+"w": "Der 22. Mai heisst seither Bitcoin Pizza Day.",
+"u": "https://de.wikipedia.org/wiki/Bitcoin"
+},
+{
+"y": 2011,
+"d": "6.9.",
+"t": "1.20 und keinen Rappen weniger",
+"x": "Die Nationalbank legt einen Mindestkurs von 1.20 Franken pro Euro fest.",
+"m": "In der Eurokrise flüchteten Anleger in den Franken, Schweizer Produkte wurden im Ausland zu teuer. Die SNB kaufte dafür riesige Mengen Euro.",
+"w": "Eine Zentralbank kann ihre eigene Währung unbegrenzt verkaufen, aber nicht ohne Folgen.",
+"u": "https://de.wikipedia.org/wiki/Schweizerische_Nationalbank"
+},
+{
+"y": 2012,
+"d": "26.7.",
+"t": "Drei Worte retten den Euro",
+"x": "EZB-Chef Mario Draghi sagt, er werde alles Nötige tun, um den Euro zu erhalten.",
+"m": "Auf Englisch hiess es «whatever it takes». Die Zinsen von Italien und Spanien sanken sofort, obwohl die EZB noch gar nichts gekauft hatte.",
+"w": "Ein glaubwürdiges Versprechen kann mehr wirken als viel Geld.",
+"u": "https://de.wikipedia.org/wiki/Mario_Draghi"
+},
+{
+"y": 2015,
+"d": "15.1.",
+"t": "Der Frankenschock",
+"x": "Die Nationalbank hebt den Mindestkurs zum Euro überraschend auf.",
+"m": "Innert Minuten wurde der Franken viel stärker, der Euro fiel zeitweise unter einen Franken. Der SMI verlor an diesem Tag fast 9 Prozent.",
+"w": "Auch bei als sicher geltenden Kursen lohnt sich ein Plan für den Notfall.",
+"u": "https://de.wikipedia.org/wiki/Schweizerische_Nationalbank"
+},
+{
+"y": 2018,
+"d": "2.8.",
+"t": "Eine Billion für Apple",
+"x": "Apple ist als erste US-Firma an der Börse eine Billion Dollar wert.",
+"m": "42 Jahre vorher hatte die Firma klein in Kalifornien begonnen. Zwei Jahre später waren es schon zwei Billionen.",
+"w": "Der Börsenwert ist Kurs mal Anzahl Aktien, nicht das Geld in der Kasse.",
+"u": "https://de.wikipedia.org/wiki/Apple"
+},
+{
+"y": 2020,
+"d": "16.3.",
+"t": "Corona lässt die Kurse stürzen",
+"x": "Der Dow Jones verliert an einem Tag fast 13 Prozent.",
+"m": "In vielen Ländern schlossen Läden und Schulen. Die Zentralbanken senkten die Zinsen und kauften Anleihen. Schon im August stand der S&P 500 wieder auf einem Rekord.",
+"w": "Wer im März in Panik verkaufte, verpasste oft die Erholung.",
+"u": "https://de.wikipedia.org/wiki/B%C3%B6rsenkrach#Coronavirus"
+},
+{
+"y": 2020,
+"d": "20.4.",
+"t": "Öl für minus 37 Dollar",
+"x": "Ein Fass amerikanisches Öl kostet zum ersten Mal weniger als null.",
+"m": "Wegen Corona fuhr kaum jemand, und die Lager waren voll. Wer Lieferverträge hatte, bezahlte, damit ihm jemand das Öl abnahm.",
+"w": "Bei Rohstoffen zählt auch, wo man sie hinstellt.",
+"u": "https://de.wikipedia.org/wiki/%C3%96lpreis"
+},
+{
+"y": 2021,
+"d": "28.1.",
+"t": "Kleine Anleger gegen Hedgefonds",
+"x": "Die Aktie von GameStop springt kurz auf über 480 Dollar.",
+"m": "Anleger auf Reddit kauften die Aktie, auf deren Fall Hedgefonds gewettet hatten. Diese mussten teuer zurückkaufen, das trieb den Kurs weiter. Danach fiel er schnell.",
+"w": "So eine Bewegung heisst Short Squeeze. Die Letzten bezahlen dafür.",
+"u": "https://de.wikipedia.org/wiki/GameStop"
+},
+{
+"y": 2022,
+"d": "11.11.",
+"t": "Die Kryptobörse FTX ist pleite",
+"x": "Die Kryptobörse FTX meldet Insolvenz an.",
+"m": "Kundengelder waren heimlich an eine Schwesterfirma geflossen. Innert Tagen war ein Unternehmen, das mit 32 Milliarden Dollar bewertet war, wertlos. Gründer Sam Bankman-Fried bekam 25 Jahre Gefängnis.",
+"w": "Kundengeld gehört getrennt aufbewahrt. Bei Banken ist das Pflicht.",
+"u": "https://de.wikipedia.org/w/index.php?search=FTX%20Kryptob%C3%B6rse"
+},
+{
+"y": 2023,
+"d": "10.3.",
+"t": "Eine Bank fällt in zwei Tagen",
+"x": "Die Silicon Valley Bank wird von den Behörden geschlossen.",
+"m": "Sie hatte Kundengeld in lang laufende Anleihen gesteckt, die mit steigenden Zinsen an Wert verloren. Als das bekannt wurde, zogen Kunden an einem Tag 42 Milliarden Dollar ab, per Handy.",
+"w": "Ein Banksturm braucht heute keine Schlange mehr.",
+"u": "https://de.wikipedia.org/wiki/Silicon_Valley_Bank"
+},
+{
+"y": 2023,
+"d": "19.3.",
+"t": "Die UBS übernimmt die Credit Suisse",
+"x": "An einem Sonntagabend wird die Übernahme der Credit Suisse für 3 Milliarden Franken bekannt.",
+"m": "Kunden hatten in wenigen Tagen viele Milliarden abgezogen. Bund, Finma und Nationalbank drängten auf eine Lösung vor Börsenbeginn am Montag.",
+"w": "Nach 167 Jahren verschwand die Bank, die Alfred Escher gegründet hatte.",
+"u": "https://de.wikipedia.org/wiki/Credit_Suisse"
+}
+]

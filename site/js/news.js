@@ -1,7 +1,7 @@
 import {$,$$,esc,url,D,S,I,ago,hm,longday,toast,go,ok,chf,sg,pc,cls,ymd,px} from './core.js';
 import {pf,value,info} from './pf.js';
 import * as V from './voice.js';
-import {film,seen} from './film.js';
+import {film,seen} from './film.js';import {plakat} from './cartoon.js';
 import * as PL from './plan.js';
 export const CATS=[['schweiz','Schweiz'],['zuerich','Zürich und Aargau'],['welt','Welt'],['wirtschaft','Wirtschaft'],['skandale','Skandale und Leaks'],['sport','Sport']];
 const TEAMS=['FC Barcelona','HC Davos','ZSC Lions','EHC Kloten'];
@@ -47,7 +47,9 @@ export function points(b,n=5){const C=new Map((b.cards||[]).map(c=>[c.id,c])),p=
  for(const i of [...C.values()].sort((x,y)=>z(y)-z(x))){if((c[i.cat]||0)>=(i.cat==='sport'?1:2))continue;c[i.cat]=(c[i.cat]||0)+1;o.push(i);if(o.length>=n)break}return o}
 export const mline=b=>b.markets?.length?`<div class="mline">${b.markets.slice(0,3).map(m=>`<span><small>${esc(m.n)}</small><b class="${Math.abs(m.ch)<.0005?'':cls(m.ch)}">${esc(pc(m.ch,1))}</b></span>`).join('')}</div>`:'';
 const gross=i=>`<button class="gross" data-id="${esc(i.id)}">${img(i.img)}<span><small>${esc(SH[i.cat]||'')}</small><b>${esc(tt(i.t).t)}</b></span></button>`;
-export function heute(el){const now=Date.now(),R=rate(D.news.items),b=D.briefings[0],used=new Set();
+let hb='';
+export const hbrief=()=>D.briefings.find(x=>x.id===hb&&ymd(x.at)===ymd())||D.briefings[0];
+export function heute(el){const now=Date.now(),R=rate(D.news.items),bs=D.briefings.filter(x=>ymd(x.at)===ymd()).sort((x,y)=>x.at-y.at),b=bs.find(x=>x.id===hb)||D.briefings[0],used=new Set();
  const h=+hm(now).slice(0,2),hi=h<5?'Gute Nacht':h<11?'Guten Morgen':h<18?'Hallo':'Guten Abend',nm=S.get('name','');
  const take=(l,n)=>{const o=[];for(const i of l){if(o.length>=n)break;if(!used.has(i.id)){used.add(i.id);o.push(i)}}return o};
  const al=D.alerts.filter(a=>now-a.at<14*36e5).slice(0,2);al.forEach(a=>used.add(a.id));const pts=b?points(b).filter(i=>!used.has(i.id)):[];pts.forEach(i=>used.add(i.id));
@@ -67,13 +69,17 @@ export function heute(el){const now=Date.now(),R=rate(D.news.items),b=D.briefing
  ${kachel('plan/mails',I.mail,'Mails',PL.hub()?ml.length?ml.length+' wichtig':'Keine neuen':'Verbinden',ml[0]?esc(ml[0].from):'')}
  ${kachel('wissen',I.know,'Wissen','Lektion',les?esc(les.title):'')}</div>
  <div class="split"><div>
- ${b?`<section class="sec"><header><h2>${esc(b.label)}</h2><button class="hoer" data-act="hoeren">${I.play}Hören</button></header><div class="kasten pts">${pts.map(i=>point(i)).join('')}</div></section>`:''}</div>
- <aside>${fi?`<section class="sec"><header><h2>Dein Tag</h2></header><button class="tagfilm" data-film>${img(fi.scenes.find(x=>x.img)?.img)}<i>${I.play}</i><span>${seen()?'Nochmals ansehen':'Als Film ansehen'}<small>${Math.round(fi.dur)} Sekunden, mit Ton</small></span></button></section>`:''}</aside></div>
+ ${b?`<section class="sec"><header><h2>${esc(b.label)}</h2><button class="hoer" data-act="hoeren">${I.play}Hören</button></header>${bs.length>1?`<nav class="chips" aria-label="Briefing wählen">${bs.map(x=>`<button class="chip" data-hb="${esc(x.id)}" aria-pressed="${x.id===b.id}">${esc({morgen:'Morgen',mittag:'Mittag',abend:'Abend'}[x.slot]||x.label)}</button>`).join('')}</nav>`:''}<div class="kasten pts">${pts.map(i=>point(i)).join('')}</div></section>`:''}</div>
+ <aside>${fi?`<section class="sec"><header><h2>Dein Tag</h2></header><button class="tagfilm" data-film>${plakat()}<i>${I.play}</i><span>${seen()?'Nochmals ansehen':'Als Film ansehen'}<small>${Math.round(fi.dur)} Sekunden, mit Ton</small></span></button></section>`:''}${gesch()?`<section class="sec"><header><h2>Finanzgeschichte</h2><a href="#wissen">Alle</a></header>${geschKarte()}</section>`:''}</aside></div>
  ${sec('News nach Thema',`<div class="themen">${CATS.map(([k,t])=>{const i=pic(k);return `<a href="#news/${k}">${i?img(i.img):''}<b>${t}</b></a>`}).join('')}<a href="#news/lage" class="ohne">${KI_UNFALL}<b>Unglücke und Polizei</b></a><a href="#news/depot" class="ohne">${I.depot}<b>Zu deinem Depot</b></a></div>`)}
  ${sec('Für dich',big.length?`<div class="rail">${big.map(gross).join('')}</div>`:'',{a:['#news/alle','Alle']})}
  <div class="cols"><div>${sec(p.teams.length?'Deine Teams':'Sport',tm.length?`<div class="kasten">${tm.map(i=>item(i)).join('')}</div>`:'',{a:['#news/sport','Alle']})}</div>
- <div>${tk||ah.length?sec('Gut zu wissen',`<div class="kasten">${tk?tk.talk.map(t=>`<details class="pt"><summary><span><span class="k">Gesprächsthema</span><b>${esc(t.t)}</b></span><i class="o">${I.go}</i></summary><div>${t.bg?`<p>${esc(t.bg)}</p>`:''}<p><b>Frag mal:</b> ${esc(D.ki[t.id]?.q||t.q)}</p></div></details>`).join(''):''}${ah.length?`<details class="pt"><summary><span><span class="k">Nächste Wochen</span><b>Was bald ansteht</b></span><i class="o">${I.go}</i></summary><div>${ah.map(t=>`<div class="line"><time>${esc(PL.pd(t.d).toLocaleDateString('de-CH',{day:'numeric',month:'short'}))}</time><span><b>${esc(t.t)}</b></span></div>`).join('')}</div></details>`:''}</div>`):''}</div></div></div>`}
-export const dayIx=()=>Math.floor(Date.parse(ymd()+'T12:00:00Z')/864e5);
+ <div>${tk||ah.length?sec('Gut zu wissen',`<div class="kasten">${tk?tk.talk.map(t=>`<details class="pt"><summary><span><span class="k">Gesprächsthema</span><b>${esc(t.t)}</b></span><i class="o">${I.go}</i></summary><div>${t.bg?`<p>${esc(t.bg)}</p>`:''}<p><b>Frag mal:</b> ${esc(D.ki[t.id]?.q||t.q)}</p></div></details>`).join(''):''}${ah.length?`<details class="pt"><summary><span><span class="k">Nächste Wochen</span><b>Was bald ansteht</b></span><i class="o">${I.go}</i></summary><div>${ah.map(t=>`<div class="line"><time>${esc(PL.pd(t.d).toLocaleDateString('de-CH',{day:'numeric',month:'short'}))}</time><span><b>${esc(t.t)}</b></span></div>`).join('')}</div></details>`:''}</div>`):''}</div></div></div>`;
+ el.onclick=e=>{const x=e.target.closest('[data-hb]')?.dataset.hb;if(x){hb=x;const y=scrollY;heute(el);scrollTo(0,y)}}}
+/* Finanzgeschichte des Tages: zuerst ein Ereignis mit heutigem Datum, sonst der Reihe nach */
+export const gesch=(d=new Date())=>{const l=D.geschichte;if(!l?.length)return null;const k=`${d.getDate()}.${d.getMonth()+1}.`;return l.find(g=>g.d===k)||l[dayIx(d)%l.length]};
+export const geschKarte=(g=gesch())=>g?`<details class="gesch"><summary><b class="num">${g.y}</b><span><small>${esc(g.d?`${g.d.split('.')[0]}. ${['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][g.d.split('.')[1]-1]} ${g.y}`:'Im Jahr '+g.y)}</small><strong>${esc(g.t)}</strong></span><i class="o">${I.go}</i></summary><div><p>${esc(g.x)}</p><p>${esc(g.m)}</p><p><b>${esc(g.w)}</b></p>${url(g.u)?`<p class="sm"><a href="${url(g.u)}" target="_blank" rel="noopener noreferrer">Mehr auf Wikipedia</a></p>`:''}</div></details>`:'';
+export const dayIx=(d=Date.now())=>Math.floor(Date.parse(ymd(d)+'T12:00:00Z')/864e5);
 export const poster=r=>r.own?`<a class="poster" href="#reels/${esc(r.id)}"><i class="no" style="position:absolute;inset:0;background:radial-gradient(circle at 70% 15%,#ffae3d,#ff4d2e 22%,#a3195b 52%,#2a0b38 84%)"></i>${img(r.lines?.[0]?.img||r.img)}<span>${esc(r.t)}</span></a>`:`<a class="poster" href="#reels/${esc(r.id)}"><img src="https://i.ytimg.com/vi/${esc(r.id)}/oar2.jpg" alt="" loading="lazy" data-alt="https://i.ytimg.com/vi/${esc(r.id)}/hqdefault.jpg"><span>${esc(r.t)}</span></a>`;
 /* ---- News ---- */
 let dsym='',dall=false,q='',sort='dich',shown=30,cat='',bid='',full=false;
