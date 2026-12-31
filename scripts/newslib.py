@@ -204,7 +204,7 @@ def incident(it):
 
 SERIOUS = re.compile(r"tötungsdelikt|schüsse|erschoss|messer(attacke|stich|angriff)|geisel|raubüberfall|bombe|explosion|evakuier|grossbrand|vollbrand|grosseinsatz|amok|leiche|terror|entführ|schwer verletzt|lebensgefähr")
 WORLD = re.compile(r"erdbeben|anschlag|attentat|terror|krieg|invasion|rakete|atom|tsunami|flugzeugabsturz|putsch|staatsstreich|tritt zurück|rücktritt|gestorben|ist tot|\btote\b|ausnahmezustand|earthquake|attack|killed|\bdead\b|dies\b|resigns|missile|explosion|crash|coup|invades|evacuat|bundesrat|notenbank|leitzins|zinsentscheid")
-SCANDAL = re.compile(r"skandal|affäre|geldwäsch|korrupt|betrugs|betrug\b|veruntreu|datenleck|\bleak|hackerangriff|cyberangriff|insider|busse von|millionenbusse|strafverfahren|razzia|ermittl|finma|anklage|sanktion|bestech|untersuchungshaft|scandal|fraud|launder|bribe|data breach")
+SCANDAL = re.compile(r"skandal|madoff|klage gegen|busse gegen|affäre|geldwäsch|korrupt|betrugs|betrug\b|veruntreu|datenleck|\bleak|hackerangriff|cyberangriff|insider|busse von|millionenbusse|strafverfahren|razzia|ermittl|finma|anklage|sanktion|bestech|untersuchungshaft|scandal|fraud|launder|bribe|data breach")
 JB = re.compile(r"julius b(ä|ae)r", re.I)
 ECON = re.compile(r"börse|aktie|smi\b|dax\b|nasdaq|wall street|zins|inflation|snb|ezb|\bfed\b|franken|dollar|euro\b|konjunktur|bip\b|quartalszahlen|gewinn(warnung|einbruch)|umsatz|bank\b|banken|ubs|nestl|novartis|roche|stocks?|markets?|shares|economy|tariff|zoll|zölle|ölpreis|bitcoin", re.I)
 ZH = re.compile(r"zürich|zürcher|winterthur|aargau|\bbaden\b|zurzach|gebenstorf|brugg|wettingen|aarau|kloten|dietikon|uster|\b(ZH|AG)\b")
