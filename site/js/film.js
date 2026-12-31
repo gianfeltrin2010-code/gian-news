@@ -6,7 +6,8 @@ const au=new Audio();au.preload='metadata';
 let run=null,wish=false;
 const NAME={schweiz:'Schweiz',zuerich:'Zürich und Aargau',welt:'Welt',wirtschaft:'Wirtschaft',skandale:'Skandale',sport:'Sport'};
 /* Film aus den Daten holen. Fehlt er, entsteht ein stummer aus den Kurzfilmen. */
-export function film(){const f=D.film;if(f?.scenes?.length)return f;const s=D.shorts.find(x=>x.id.startsWith('tag-'));if(!s)return null;
+const alt=l=>l.some(x=>x.ref&&D.news.items.find(n=>n.id===x.ref)?.rb); // erzählt Vergangenes als neu: nicht zeigen
+export function film(){const f=D.film;if(f?.scenes?.length&&!alt(f.scenes))return f;const s=D.shorts.find(x=>x.id.startsWith('tag-')&&!alt(x.lines));if(!s)return null;
  return {id:s.id,at:s.at,dur:s.dur,audio:s.audio,bpm:0,scenes:s.lines.map((l,i)=>({k:i?'news':'intro',x:l.x,a:l.a,b:l.b,img:l.img,s:l.s,ref:l.ref,cat:D.news.items.find(n=>n.id===l.ref)?.cat||'schweiz'}))}}
 export const seen=()=>S.get('film')===film()?.id;
 /* Direkt im Fingertipp starten, sonst sperrt das iPhone den Ton */

@@ -28,7 +28,7 @@ def due(now, done):
 
 
 def heat(it, now):
-    return it["imp"] * 2 + min(3, it["n"]) - (now - it["at"]) / 3600e3 * 0.12 + (0.6 if it.get("d") else 0) + (0.3 if it.get("img") else 0) - (2.5 if it.get("lang", "de") != "de" else 0.4 if it.get("foreign") else 0)
+    return it["imp"] * 2 + min(3, it["n"]) - (now - it["at"]) / 3600e3 * 0.12 + (0.6 if it.get("d") else 0) + (0.3 if it.get("img") else 0) - (2.5 if it.get("lang", "de") != "de" else 0.4 if it.get("foreign") else 0) - (5 if it.get("rb") else 0)
 
 
 KLEIN = re.compile(r"einbruch|einbrecher|gestohlen|diebstahl|festgenommen|verhaftet|blech|selbstunfall|fahrausweis|alkohol am steuer|zeugen gesucht|zeugenaufruf|sachschaden", re.I)
@@ -125,7 +125,7 @@ def better(i, ki):
 
 def build(slot, key, news, alerts, mk, now, local, prev, ki=None):
     orig = {i["id"]: i for i in news}
-    news = [better(i, ki or {}) for i in news]
+    news = [better(i, ki or {}) for i in news if not i.get("rb")]  # Rückblicke und Jahrestage sind keine Neuigkeiten
     label = next(l for s, _, _, l in SLOTS if s == slot)
     span = {"morgen": 15, "mittag": 8, "abend": 13}[slot] * 3600e3
     told = {i for b in prev[:2] for s in b["sections"] for i in s["ids"]} if slot != "abend" else set()

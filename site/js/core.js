@@ -27,7 +27,7 @@ search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 1
 export const D={news:{items:[]},alerts:[],briefings:[],reels:{items:[]},market:{q:{}},hist:{},symbols:{symbols:[],indices:[],fx:[],holdings:[]},onthisday:null,status:null,lessons:[],ki:{},shorts:[],film:null,termine:[]};
 const EMPTY={...D};const last={},raw={};
 /* Übersetzung und Zusammenfassung an die Meldungen hängen */
-export function deco(){const K=D.ki||{},f=i=>{const k=K[i.id];if(!k||i.ki)return;if(k.t&&i.lang&&i.lang!=='de'){i.t0=i.t;i.t=k.t;i.d=k.d||'';i.lg=i.lang;i.lang='de'}if(k.s?.length)i.sum=k;i.ki=1};for(const l of [D.news.items,D.alerts,D.reels.items,...D.briefings.map(b=>b.cards||[])])l.forEach(f)}
+export function deco(){const K=D.ki||{},f=i=>{const k=K[i.id];if(!k||i.ki)return;if(k.t&&i.lang&&i.lang!=='de'){i.t0=i.t;i.t=k.t;i.d=k.d||'';i.lg=i.lang;i.lang='de'}if(k.s?.length&&(!i.rb||k.rb))i.sum=k;i.ki=1};for(const l of [D.news.items,D.alerts,D.reels.items,...D.briefings.map(b=>b.cards||[])])l.forEach(f)}
 export async function load(name,{max=0}={}){
  if(max&&last[name]&&Date.now()-last[name]<max)return false;
  try{const r=await fetch(name==='lessons'||name==='termine'?name+'.json':`data/${name}.json`,{cache:'no-cache'});if(!r.ok)throw 0;const x=await r.text(),j=JSON.parse(x);last[name]=Date.now();if(raw[name]===x)return false;raw[name]=x;D[name]=j??EMPTY[name];if(name==='ki')for(const l of [D.news.items,D.alerts,D.reels.items,...D.briefings.map(b=>b.cards||[])])l.forEach(i=>{delete i.ki});deco();return true}

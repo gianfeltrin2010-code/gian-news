@@ -74,6 +74,8 @@ def translate(i):
 
 def summary(i, txt):
     src = f"{i['t']}\n{i.get('d', '')}\n{txt}"
+    if i.get("rb"):
+        src = f"Hinweis: {i['rb']}. Das ist lange her. Schreib das Datum dazu und erzähle zuerst, was heute neu ist.\n" + src
     a = ask(REGEL + " Fasse nur die Meldung der Schlagzeile zusammen, andere Meldungen im Text lässt du weg. Neu ist, was in der Schlagzeile steht. Liegt ein Ereignis aus dem Text schon länger zurück, ist es Vorgeschichte: Sag klar dazu, wann es war, und stelle es nie als heutige Neuigkeit dar. Schreibe für einen jungen Leser: drei kurze Sätze mit dem Wichtigsten (was, wo, wer, wie weiter). Dann ein Satz, warum das zählt oder was jetzt folgt, nur wenn es im Text steht, sonst leer. Dann eine konkrete, natürliche Frage, die man Kollegen beim Kaffee zu dieser Meldung stellen kann. Sie fragt nach Meinung oder Folgen («Was haltet ihr davon, dass …?», «Glaubt ihr, dass …?»), nie, ob jemand dabei war oder etwas gesehen hat. Bei Toten, Verletzten oder Verbrechen lässt du sie leer.",
             src, {"saetze": {"type": "array", "items": STR, "minItems": 2, "maxItems": 3}, "folge": STR, "frage": STR}, 420)
     s = [clean(x) for x in a["saetze"]]
@@ -115,6 +117,9 @@ def main(state, server, model, minutes=9):
     except Exception:
         old = {}
     news = json.loads((Path(state) / "news.json").read_text("utf-8"))["items"]
+    for i in news:  # Texte zu Rückblicken, die ohne Datum entstanden sind, neu schreiben
+        if i.get("rb") and i["id"] in old and old[i["id"]].get("rb") != i["rb"]:
+            old[i["id"]] = {k: v for k, v in old[i["id"]].items() if k in ("t", "d", "at")}
     reels = json.loads((Path(state) / "reels.json").read_text("utf-8"))["items"]
     rank = sorted([i for i in news if now - i["at"] < 30 * H], key=lambda i: -score(i, now))
     jobs = []
@@ -152,7 +157,7 @@ def main(state, server, model, minutes=9):
                     print("Fehler:", type(e).__name__, str(e)[:100])
                     r = None
                 done[k if r else "x"] += 1
-                old[i["id"]] = {**old.get(i["id"], {}), **(r or ({"s": []} if k == "s" else {})), "at": now}
+                old[i["id"]] = {**old.get(i["id"], {}), **(r or ({"s": []} if k == "s" else {})), **({"rb": i["rb"]} if i.get("rb") else {}), "at": now}
                 if "--zeigen" in sys.argv:
                     print(f"[{time.time() - t0:.0f}s] {k} {i['s']}: {i['t']}\n   {json.dumps(r, ensure_ascii=False)}")
             import film as F

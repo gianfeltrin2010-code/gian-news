@@ -41,6 +41,22 @@ def test_feed():
     x = b'''<?xml version="1.0"?><rss xmlns:media="http://search.yahoo.com/mrss/"><channel><title>k</title><item><title>A &amp; B</title><link>http://a.ch/x?utm_source=1</link><description>&lt;p&gt;Hallo &lt;b&gt;Welt&lt;/b&gt;.&lt;/p&gt;</description><pubDate>Thu, 31 Dec 2026 10:00:00 +0100</pubDate><media:content url="https://a.ch/i.jpg" type="image/jpeg" width="800"/></item></channel></rss>'''
     r = parse_feed(x)[0]; assert r["t"] == "A & B" and r["d"] == "Hallo Welt." and r["img"] and r["at"] == 1798707600000 and r["u"].startswith("https")
     assert nid("https://www.a.ch/x?utm_source=1") == nid("https://a.ch/x/")
+def test_rueckblick():
+    j = 1798738382000  # 31. Dezember 2026
+    r = lambda t, d="", **k: rueckblick({"t": t, "d": d, "at": j, **k})
+    e = "Ereignis vom 1. Januar 2026"
+    ticker = "In der Bar «Le Constellation» in Crans-Montana im Wallis ist es in der Neujahrsnacht zu einem verheerenden Brand gekommen. 41 Personen sind ums Leben gekommen."
+    assert r("Crans-Montana: Feuerwehrkommandant von Crans-Montana tritt zurück", ticker) == e
+    assert r("Crans-Montana: se souvenir, c’est rester proche") == e
+    assert r("Crans-Montana: Odermatt gewinnt die Abfahrt") is None
+    assert r("Brand in Bar", ticker, at=1767250000000) is None
+    assert r("Ein Jahr nach der Tragödie: So geht es den Familien") == "Rückblick"
+    assert r("Zehn Jahre nach dem Mord: Täter verhaftet") is None
+    assert r("Lawine in Davos GR: Zwei Tote") is None
+    i = mk("Crans-Montana: Feuerwehrkommandant tritt zurück", ticker, cat="welt"); i["rb"] = rueckblick(i); i["inc"] = incident(i); i["cat"] = category(i)
+    assert i["cat"] == "schweiz" and i["inc"] is None and alert_kind(i) is None and importance(i) <= 2
+    assert alert("Stadtpräsident von Chur GR tritt zurück", "Beim Brand im Herbst kamen drei Menschen ums Leben. Drei Tote.") is None
+    assert category(mk("Schweizer Rega fliegt Verletzte heim", cat="welt")) == "schweiz" and category(mk("Wahl in Frankreich", cat="welt")) == "welt"
 if __name__ == "__main__":
     import traceback
     bad = 0

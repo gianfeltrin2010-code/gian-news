@@ -96,6 +96,7 @@ def shape(items):
         it["cat0"] = it["cat"]
     cl = N.cluster(items)
     for it in cl:
+        it["rb"] = N.rueckblick(it)
         it["inc"] = N.incident(it)
         it["cat"] = N.category(it)
         it["imp"] = N.importance(it)
@@ -236,7 +237,7 @@ def fetch_history(state):
 # ---------- Eilmeldungen ----------
 def make_alerts(news, mk, state):
     seen = load(state / "seen.json", {"ids": {}, "init": False})
-    old = [a for a in load(state / "public/alerts.json", []) if NOW - a["at"] < 7 * 24 * H]
+    old = [a for a in load(state / "public/alerts.json", []) if NOW - a["at"] < 7 * 24 * H and not N.rueckblick(a)]
     ids, fresh = seen["ids"], []
     otk = [N.tokens(a["t"]) for a in old if NOW - a["at"] < 72 * H]
     for it in sorted(news, key=lambda x: (-x["imp"], -x["at"])):
@@ -275,6 +276,7 @@ def main(state):
     feeds, sy = load(ROOT / "config/feeds.json", {}), load(ROOT / "config/symbols.json", {})
     diag, items = fetch_news(feeds)
     old = load(state / "public/news.json", {}).get("items", [])
+    N.groesser(items)
     news = shape(items)
     if len(news) < 20 and old:  # Netzproblem: alten Stand behalten
         news = old

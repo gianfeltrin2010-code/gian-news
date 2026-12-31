@@ -23,7 +23,7 @@ def short(i, k):
 
 
 def pick(news, ki, old, now_ms):
-    pool = [i for i in news if now_ms - i["at"] < 20 * H and len((ki.get(i["id"]) or {}).get("s") or []) >= 2]
+    pool = [i for i in news if not i.get("rb") and now_ms - i["at"] < 20 * H and len((ki.get(i["id"]) or {}).get("s") or []) >= 2]
     pool.sort(key=lambda i: -B.heat(i, now_ms))
     have, out = {s["id"] for s in old}, []
     out += [short(i, ki[i["id"]]) for i in pool if i.get("img") and "k-" + i["id"] not in have][: NEW - len(out)]
@@ -69,7 +69,8 @@ def main(state, voices=""):
     rd = lambda n, d: json.loads((state / n).read_text("utf-8")) if (state / n).exists() else d
     now_ms = int(time.time() * 1000)
     news, ki, old = rd("news.json", {"items": []})["items"], rd("ki.json", {}), rd("shorts.json", [])
-    old = [s for s in old if now_ms - s["at"] < 40 * H]
+    past = {i["id"] for i in news if i.get("rb")}
+    old = [s for s in old if now_ms - s["at"] < 40 * H and s.get("ref") not in past]
     films = pick(news, ki, old, now_ms)
     out = state / "shorts"
     out.mkdir(exist_ok=True)

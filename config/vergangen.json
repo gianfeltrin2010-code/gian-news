@@ -1,0 +1,9 @@
+[
+ {
+  "re": "crans[- ]montana|le constellation|\\bconstellation\\b",
+  "datum": "2026-01-01",
+  "cat": "schweiz",
+  "was": "Brand in der Bar «Le Constellation» in Crans-Montana, 41 Tote",
+  "dazu": "brand|feuer|\\bbar\\b|constellation|drama|tragödie|katastrophe|opfer|tote|überlebende|gedenk|erinner|se souvenir|kerze|incendie|drame|fire|blaze|victim|silvester"
+ }
+]

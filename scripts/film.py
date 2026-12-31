@@ -25,7 +25,7 @@ def slot(now):
 
 def pick(news, ki, now_ms):
     """Vier starke Themen ohne Sport, aus jedem Bereich höchstens zwei, dazu einmal Sport."""
-    pool = [i for i in news if now_ms - i["at"] < 20 * H and (i.get("lang", "de") == "de" or (ki.get(i["id"]) or {}).get("t"))]
+    pool = [i for i in news if not i.get("rb") and now_ms - i["at"] < 20 * H and (i.get("lang", "de") == "de" or (ki.get(i["id"]) or {}).get("t"))]
     pool.sort(key=lambda i: -B.rank(B.better(i, ki), now_ms))
     per, out, seen = {}, [], []
     for i in pool:
@@ -72,7 +72,13 @@ def plan(news, ki, q, now, now_ms):
     for i in rows:
         k = ki.get(i["id"]) or {}
         x = satz(i, k)
-        s = {"k": "sport" if i["cat"] == "sport" else "news", "x": x, "cat": i["cat"], "ref": i["id"], "s": i["s"], "img": i.get("img")}
+        img = i.get("img")
+        try:
+            if img and N.breite(img) < 500:  # unscharfe Bilder lieber weglassen
+                img = None
+        except Exception:
+            pass
+        s = {"k": "sport" if i["cat"] == "sport" else "news", "x": x, "cat": i["cat"], "ref": i["id"], "s": i["s"], "img": img}
         if k.get("z") and k.get("v") and i["cat"] != "sport" and not alt(i, k):
             s["num"] = k["z"]
         sc.append(s)

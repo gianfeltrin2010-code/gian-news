@@ -1,8 +1,9 @@
 """Nachrichten einlesen, ordnen und bewerten. Nur Standardbibliothek, keine KI."""
-import hashlib, html, re, time, urllib.parse, urllib.request
+import hashlib, html, json, re, time, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from pathlib import Path
 
 UA = "news-portal/1.0 (personal RSS reader)"
 
@@ -135,6 +136,74 @@ def similar(a, b):
     return c >= 3 and c / min(len(a), len(b)) >= 0.5 or c >= 2 and c / len(a | b) >= 0.6
 
 
+# ---------- Bilder ----------
+GROSS = [(r"(img-msp-prod\.nzz\.ch/.*width=)200(&height=)200", r"\g<1>1000\g<2>1000"), (r"(www\.srf\.ch/static/cms/images//?)320ws/", r"\g<1>1280ws/"),
+         (r"(ichef\.bbci\.co\.uk/ace/standard/)240/", r"\g<1>976/"), (r"(letemps-\d+\.kxcdn\.com/photos/[\w-]+/)medium$", r"\g<1>large")]
+
+
+def breite(url):
+    """Breite eines Bildes in Pixeln, 0 wenn es sich nicht laden lässt."""
+    b = get(url, timeout=12, limit=3_000_000)
+    if b[:4] == b"\x89PNG":
+        return int.from_bytes(b[16:20], "big")
+    if b[:4] == b"RIFF" and b[8:12] == b"WEBP":
+        if b[12:16] == b"VP8X":
+            return int.from_bytes(b[24:27], "little") + 1
+        if b[12:16] == b"VP8L":
+            return (int.from_bytes(b[21:23], "little") & 0x3FFF) + 1
+        return int.from_bytes(b[26:28], "little") & 0x3FFF
+    i = 2
+    while b[:2] == b"\xff\xd8" and i + 9 < len(b):
+        if b[i + 1] in (0xC0, 0xC1, 0xC2):
+            return int.from_bytes(b[i + 7:i + 9], "big")
+        i += 2 + int.from_bytes(b[i + 2:i + 4], "big")
+    return 0
+
+
+def groesser(items):
+    """Quellen liefern in den Feeds oft Briefmarken. Je Quelle wird einmal geprüft, ob es das Bild auch scharf gibt."""
+    ok = {}
+    for it in items:
+        for n, (a, b) in enumerate(GROSS):
+            u = re.sub(a, b, it.get("img") or "")
+            if u == (it.get("img") or ""):
+                continue
+            if n not in ok:
+                try:
+                    ok[n] = breite(u) >= 500
+                except Exception as e:
+                    ok[n] = False
+                    print("  Bildgrösse:", type(e).__name__, str(e)[:60])
+                print("  Bilder gross", u.split("/")[2], ok[n])
+            if ok[n]:
+                it["img"] = u
+            break
+
+
+# ---------- Rückblicke ----------
+MON = "Januar Februar März April Mai Juni Juli August September Oktober November Dezember".split()
+VERGANGEN = json.loads((Path(__file__).resolve().parent.parent / "config/vergangen.json").read_text("utf-8"))
+ZAHL = r"(\d{1,3}|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|zwanzig|fünfzig|hundert)"
+RUECK = re.compile(r"jahrestag|jahresrückblick|\brückblick|das war (das jahr )?20\d\d|\bun an après|\bans après|\banniversaire d|\bone year (on|after)\b|\byears after\b|\b(first|one-year) anniversary", re.I)
+RUECK_T = re.compile(r"\b" + ZAHL + r" jahre? (nach|danach|später)\b|\bheute vor \w+ jahr", re.I)
+NEUES = re.compile(r"verhaft|festgenommen|gefasst|verurteil|urteil|gefunden|aufgeklärt", re.I)
+
+
+def rueckblick(it, now=None):
+    """Handelt die Meldung von etwas, das schon lange vorbei ist? Gibt die Beschriftung zurück oder None."""
+    text = it["t"] + " " + it.get("d", "")
+    if RUECK.search(it["t"]):
+        return "Rückblick"
+    at = datetime.fromtimestamp((now or it["at"]) / 1000, timezone.utc)
+    for e in VERGANGEN:
+        d = datetime.fromisoformat(e["datum"]).replace(tzinfo=timezone.utc)
+        if (at - d).days > 14 and re.search(e["re"], text, re.I) and re.search(e["dazu"], text, re.I):
+            return f"Ereignis vom {d.day}. {MON[d.month - 1]} {d.year}"
+    if RUECK.search(text) or (RUECK_T.search(it["t"]) and not NEUES.search(it["t"])):
+        return "Rückblick"
+    return None
+
+
 # ---------- Unglücke und Polizei ----------
 CANT = {"AG": "AG", "ZH": "ZH", "GR": "GR", "BE": "BE", "LU": "LU", "UR": "UR", "SZ": "SZ", "OW": "OW", "NW": "NW", "GL": "GL", "ZG": "ZG", "FR": "FR", "SO": "SO",
         "BS": "BS", "BL": "BL", "SH": "SH", "AR": "AR", "AI": "AI", "SG": "SG", "TG": "TG", "TI": "TI", "VD": "VD", "VS": "VS", "NE": "NE", "GE": "GE", "JU": "JU"}
@@ -194,7 +263,7 @@ def incident(it):
         return None
     if FOREIGN.search(it["t"]) and not re.search(r"\b(" + "|".join(CANT) + r")\b", it["t"]):
         return None
-    if it.get("cat") == "sport":
+    if it.get("cat") == "sport" or it.get("rb"):
         return None
     kind = next((k for k, rx in KINDS if re.search(rx, low)), None)
     if not kind:
@@ -210,12 +279,15 @@ ECON = re.compile(r"börse|aktie|smi\b|dax\b|nasdaq|wall street|zins|inflation|s
 ZH = re.compile(r"zürich|zürcher|winterthur|aargau|\bbaden\b|zurzach|gebenstorf|brugg|wettingen|aarau|kloten|dietikon|uster|\b(ZH|AG)\b")
 SPORT = re.compile(r"fussball|eishockey|\bnati\b|super league|national league|champions league|\btor(e|schütze)\b|trainer|skirennen|slalom|abfahrt|riesenslalom|tennis|formel 1|olympi|weltcup|spengler|barça|barcelona|zsc|hcd\b|hc davos|playoff|derby|handball|odermatt|premier league", re.I)
 SWISS = re.compile(r"schweiz|bundesrat|nationalrat|ständerat|bern\b|basel|luzern|genf|lausanne|st\. gallen|sbb|kanton|gemeinde|volksabstimmung|initiative|svp|\bsp\b|fdp|grüne|mitte-", re.I)
+CHORT = re.compile(r"\b(schweiz(er(in|innen|ische[nrs]?)?)?|bundesrat|nationalrat|ständerat|basel|luzern|genf|lausanne|winterthur|sbb|wallis(er)?|suisse|valais)\b", re.I)
 TEAMS = {"FC Barcelona": r"\bbarça\b|\bbarcelona\b|\bbarca\b", "HC Davos": r"hc davos|\bhcd\b", "ZSC Lions": r"\bzsc\b|zsc lions", "EHC Kloten": r"ehc kloten|\bkloten\b.*(eishockey|spiel|sieg|tor|playoff|trainer|liga)"}
 JUNK = re.compile(r"horoskop|^statistiken \||gewinnspiel|zu gewinnen|bildstrecke|kreditkarte beantragen|rabatt|gutschein|prospekt|wettquoten|sudoku|kreuzworträtsel|anzeige:|sponsored|black friday|aktie kaufen oder|kursziel|deals?\b.*prozent", re.I)
 
 
 def category(it):
     c, text = it["cat"], it["t"] + " " + it.get("d", "")
+    if str(it.get("rb")).startswith("Ereignis"):
+        return next(e["cat"] for e in VERGANGEN if re.search(e["re"], text, re.I))
     if c == "sport" or (c == "auto" and SPORT.search(it["t"])):
         return "sport"
     if (JB.search(it["t"]) or re.search(r"bank|konzern|firma|manager|ceo|bundesrat|krypto|milliard|million", text, re.I)) and SCANDAL.search(it["t"].lower()):
@@ -226,6 +298,8 @@ def category(it):
         return "wirtschaft"
     if c in ("schweiz", "auto") and not canton(text)[1] and FOREIGN.search(it["t"] + it.get("d", "")[:140]) and not SWISS.search(it["t"]):
         return "welt"
+    if c == "welt" and not FOREIGN.search(it["t"]) and ((it.get("lang", "de") == "de" and canton(it["t"])[1]) or CHORT.search(it["t"])):
+        c = "schweiz"
     if c in ("schweiz", "auto") and ZH.search(it["t"]):
         return "zuerich"
     if c != "auto":
@@ -295,17 +369,17 @@ def importance(it):
         v += 0.8
     if JB.search(it["t"]):
         v += 1.2
-    return max(1, min(5, round(v)))
+    return max(1, min(2 if it.get("rb") else 5, round(v)))
 
 
 def alert_kind(it):
     """Regeln für Eilmeldungen. Gibt den Mitteilungstyp zurück oder None."""
     low = (it["t"] + " " + it.get("d", "")).lower()
     i = it.get("inc")
-    if it["cat"] == "sport" or JUNK.search(it["t"]):
+    if it["cat"] == "sport" or it.get("rb") or JUNK.search(it["t"]):
         return None
     if i and i["ct"]:
-        if i["dead"] and i["kind"] in ("lawine", "brand", "unwetter", "unfall", "polizei") and not re.search(r"urteil|prozess|gericht|rückblick|vor \w+ jahren|jahrestag|statistik", low):
+        if i["dead"] and (DEADW.search(it["t"].lower()) or any(re.search(rx, it["t"].lower()) for _, rx in KINDS) or SERIOUS.search(it["t"].lower())) and i["kind"] in ("lawine", "brand", "unwetter", "unfall", "polizei") and not re.search(r"urteil|prozess|gericht|rückblick|vor \w+ jahren|jahrestag|statistik", low):
             return "unglueck"
         if i["closed"] and i["kind"] in ("lawine", "brand", "unwetter", "unfall", "verkehr") and not re.search(r"baustelle|sanierung|fahrplan|wintersperre|bauarbeiten", low):
             return "unglueck"

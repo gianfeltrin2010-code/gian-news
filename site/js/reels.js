@@ -4,7 +4,7 @@ import * as V from './voice.js';
 const YT='https://www.youtube-nocookie.com';let snd=false,flt='';const sa=new Audio();sa.preload='auto';
 const F=[['','Für dich'],['own','Kurz erklärt'],['sport','Sport'],['schweiz','Schweiz'],['welt','Welt'],['wirtschaft','Wirtschaft']];
 /* Reihenfolge: neu und passend zuerst, nie zweimal dieselbe Quelle nacheinander, jede vierte Karte eine Bildmeldung */
-export function build(f,first){const seen=S.get('rseen',{}),now=Date.now(),own=D.shorts.filter(s=>!f||f==='own'||s.cat===f||(f==='schweiz'&&s.cat==='zuerich')).map(s=>({...s,own:1}));
+export function build(f,first){const seen=S.get('rseen',{}),now=Date.now(),own=D.shorts.filter(s=>!D.news.items.find(n=>n.id===s.ref)?.rb).filter(s=>!f||f==='own'||s.cat===f||(f==='schweiz'&&s.cat==='zuerich')).map(s=>({...s,own:1}));
  if(f==='own'){const l=own.filter(r=>!seen[r.id]),x=own.find(r=>r.id===first);return {out:x?[x,...l.filter(r=>r!==x)]:l,old:own.filter(r=>seen[r.id])}}
  const ok=i=>!f||i.cat===f||(f==='schweiz'&&i.cat==='zuerich');
  const v=rate(D.reels.items.filter(ok).map(r=>({...r,imp:3,v:1})),now).map(r=>({...r,score:r.score+(now-r.at)/36e5*.05})).sort((a,b)=>b.score-a.score);

@@ -185,3 +185,5 @@ body[data-mode=heute] #ask{display:none}
 dialog{background:var(--s1)}dialog .btn.sec{background:var(--tint)}.also .it h3{font-size:16.5px}
 .akt{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}.akt button{display:grid;justify-items:center;gap:5px;border:0;border-radius:14px;background:none;padding:10px 0;font-size:13.5px;font-weight:560;color:var(--mut)}.akt svg{width:24px;height:24px}.akt [aria-pressed=true]{background:var(--tint);color:var(--acc)}
 .fbl{background:#1a3694}.fbl img{mix-blend-mode:luminosity;opacity:.45}
+
+.meta .rb{background:var(--rbg,#fff1d6);color:#7a4b00;font-weight:600;padding:1px 8px;border-radius:6px}

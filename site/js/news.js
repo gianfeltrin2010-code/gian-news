@@ -10,7 +10,7 @@ const tok=t=>[...new Set((t.toLowerCase().match(/[a-zäöüéèà]{5,}/g)||[]).m
 export const has=(text,w)=>new RegExp('(^|[^a-zäöüéèà0-9])'+w.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+(w.length<6?'(?![a-zäöüéèà0-9]|-württ)':'')).test(text);
 const words=()=>{const m=new Map();pf().forEach(p=>(info(p.sym)?.kw||[]).forEach(k=>m.has(k)||m.set(k,info(p.sym)?.name||p.name)));return m};
 /* Persönliche Reihenfolge, komplett auf dem Gerät */
-export function rate(list,now=Date.now()){const p=prof(),L=S.get('learn',{}),pk=words(),rd=S.get('read',{});return list.map(i=>{const tx=(i.t+' '+(i.d||'')).toLowerCase();let s=(i.imp||2)*1.4+Math.min(i.n||1,6)*.3+((p.w[i.cat]??3)-3)*.9-(now-i.at)/36e5*.09-(i.lang&&i.lang!=='de'?.8:0)+(i.img?.3:0),why='';
+export function rate(list,now=Date.now()){const p=prof(),L=S.get('learn',{}),pk=words(),rd=S.get('read',{});return list.map(i=>{const tx=(i.t+' '+(i.d||'')).toLowerCase();let s=(i.rb?-4:0)+(i.imp||2)*1.4+Math.min(i.n||1,6)*.3+((p.w[i.cat]??3)-3)*.9-(now-i.at)/36e5*.09-(i.lang&&i.lang!=='de'?.8:0)+(i.img?.3:0),why='';
   if(p.w[i.cat]===0)s-=30;
   const k=p.kw.find(w=>w.length>1&&has(tx,w)),t=(i.teams||[]).find(x=>p.teams.includes(x)),d=i.cat==='wirtschaft'&&[...pk.keys()].find(w=>has(i.t.toLowerCase(),w));let l=0;tok(i.t).forEach(w=>l+=L[w]||0);l=Math.max(-3,Math.min(3,l));s+=l;
   if(d){s+=1.2;why=`Betrifft ${pk.get(d)}`}if(t){s+=2;why=`Dein Team ${t}`}if(k){s+=3;why=`Du folgst ${k}`}if(!why&&l>=1)why='Ähnlich wie Meldungen, die dir wichtig waren';if(!why&&i.n>=4)why=`${i.n} Quellen berichten`;if(rd[i.id])s-=2.5;return {...i,score:s,why}}).sort((a,b)=>b.score-a.score)}
@@ -18,7 +18,7 @@ export function vote(i,v){const o=S.get('votes',{}),L=S.get('learn',{}),old=o[i.
 export const find=id=>[D.news.items,D.alerts,D.briefings.flatMap(b=>b.cards||[]),S.get('saved',[])].flat().find(i=>i.id===id);
 export const img=(u,c='',lz=1)=>url(u)?`<img class="${c}" src="${url(u)}" alt="" ${lz?'loading="lazy"':'fetchpriority="high"'} decoding="async" referrerpolicy="no-referrer">`:'';
 const LANG={en:'Englisch',fr:'Französisch'};
-const meta=i=>`<span class="meta"><span>${esc(i.s)}</span><span>${esc(ago(i.at))}</span>${i.n>1?`<span>${i.n} Quellen</span>`:''}${LANG[i.lg]?`<span>übersetzt</span>`:LANG[i.lang]?`<span>${LANG[i.lang]}</span>`:''}</span>`;
+const meta=i=>`<span class="meta">${i.rb?`<span class="rb">${esc(i.rb)}</span>`:''}<span>${esc(i.s)}</span><span>${esc(ago(i.at))}</span>${i.n>1?`<span>${i.n} Quellen</span>`:''}${LANG[i.lg]?`<span>übersetzt</span>`:LANG[i.lang]?`<span>${LANG[i.lang]}</span>`:''}</span>`;
 export const item=(i,o={})=>`<button class="it ${S.get('read',{})[i.id]?'read':''}" data-id="${esc(i.id)}"><span>${meta(i)}<h3>${esc(tt(i.t).t)}</h3>${o.why&&i.why?`<p class="why">${esc(i.why)}</p>`:''}</span>${o.img===0?'':img(i.img)}</button>`;
 const KI={lawine:'<path d="m3 19 6-11 4 6 2-3 6 8zM15 5h.01M18 8h.01M19 4h.01"/>',brand:'<path d="M12 3c1 4 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2 1-3 2-4 .5 1.5 1 2 2 2.5C11 9 10.5 6 12 3z"/>',unwetter:'<path d="M7 15a4 4 0 0 1 .5-8 5 5 0 0 1 9.5 1.5 3.3 3.3 0 0 1 0 6.5M12 12l-2 4h4l-2 4"/>',unfall:'<path d="M12 4 3 20h18zM12 10v5M12 17.5v.01"/>',verkehr:'<circle cx="12" cy="12" r="8"/><path d="M8 12h8"/>',polizei:'<path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/>'};
 const KI_UNFALL=`<svg viewBox="0 0 24 24">${KI.unfall}</svg>`;
@@ -41,7 +41,7 @@ export const tt=t=>{const m=String(t).match(/^([^–]{3,34})\s[–-]\s(.{18,})$/
 const SH={schweiz:'Schweiz',zuerich:'Zürich und Aargau',welt:'Welt',wirtschaft:'Wirtschaft',skandale:'Skandale',sport:'Sport'};
 /* Die fünf Punkte eines Briefings: von jedem Thema höchstens zwei, Sport höchstens einer */
 export function points(b,n=5){const C=new Map((b.cards||[]).map(c=>[c.id,c])),p=prof();if(b.top?.length)return b.top.map(i=>C.get(i)).filter(Boolean).slice(0,n);const c={},o=[];
- const z=i=>i.imp*3+Math.min(3,i.n||1)+(p.w[i.cat]??3)*.4-(i.lang&&i.lang!=='de'?3:0)-(i.inc&&!i.inc.dead&&!i.inc.closed||/einbruch|gestohlen|zeugen|festgenommen|verhaftet|beschädigt/i.test(i.t)?4:0);
+ const z=i=>(i.rb?-9:0)+i.imp*3+Math.min(3,i.n||1)+(p.w[i.cat]??3)*.4-(i.lang&&i.lang!=='de'?3:0)-(i.inc&&!i.inc.dead&&!i.inc.closed||/einbruch|gestohlen|zeugen|festgenommen|verhaftet|beschädigt/i.test(i.t)?4:0);
  for(const i of [...C.values()].sort((x,y)=>z(y)-z(x))){if((c[i.cat]||0)>=(i.cat==='sport'?1:2))continue;c[i.cat]=(c[i.cat]||0)+1;o.push(i);if(o.length>=n)break}return o}
 export const mline=b=>b.markets?.length?`<div class="mline">${b.markets.slice(0,3).map(m=>`<span><small>${esc(m.n)}</small><b class="${Math.abs(m.ch)<.0005?'':cls(m.ch)}">${esc(pc(m.ch,1))}</b></span>`).join('')}</div>`:'';
 const gross=i=>`<button class="gross" data-id="${esc(i.id)}">${img(i.img)}<span><small>${esc(SH[i.cat]||'')}</small><b>${esc(tt(i.t).t)}</b></span></button>`;
