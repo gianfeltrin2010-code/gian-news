@@ -286,7 +286,7 @@ def main(state):
     save(state / "public/symbols.json", {**sy, "extra": sorted(extra)})
     fetch_history(state)
     alerts, push = make_alerts(news, mk, state)
-    new_brief = B.run(state, news, alerts, mk, NOW, TZ, load, save)
+    new_brief = B.run(state, news, alerts, mk, NOW, TZ, load, save, load(ROOT / "ki/ki.json", {}))
     save(state / "public/status.json", {"at": NOW, "feeds": diag, "videos": vd, "market": {"at": mk.get("at"), "n": len(mk.get("q", {})), "errs": mk.get("errs", {})}})
     box = load(state / "outbox.json", {})  # Rest eines Laufs, der vor dem Versand abgebrochen ist
     late = [a for a in box.get("alerts", []) if NOW - a["found"] < 3 * H]

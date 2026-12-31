@@ -36,6 +36,11 @@ export function page(el,top){const draw=()=>{if(!el.isConnected||location.hash!=
  <section class="sec"><header><h2>Weitere Ausgaben</h2></header>${bs.map(b=>`<button class="row" data-b="${esc(b.id)}"><span><b>${esc(b.label)}</b><small>${esc(ago(b.at))}</small></span>${I.play}</button>`).join('')}<button class="row" data-h="mine"><span><b>Meine Auswahl vorlesen</b><small>Die sechs Meldungen, die am besten zu dir passen</small></span>${I.play}</button></section></div>`;
  scrollTo(0,ty);if(String(s.ix)!==was&&s.on)el.querySelector('[aria-current=true]')?.scrollIntoView({block:'center',behavior:'smooth'});
  el.onclick=e=>{const a=e.target.closest('[data-h]')?.dataset.h,i=e.target.closest('[data-i]')?.dataset.i,b=e.target.closest('[data-b]')?.dataset.b;if(a==='mine')return document.dispatchEvent(new CustomEvent('mine'));if(b)return brief(D.briefings.find(x=>x.id===b));if(i!=null)return s.seg.length?jump(+i):brief(cur,+i);({t:()=>s.seg.length?toggle():brief(cur),b:()=>skip(-15),f:()=>skip(15),s:speed})[a]?.()}};const un=watch(draw);draw();return un}
-/* Sprachbefehle, falls der Browser zuhören kann */
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;export const canListen=!!SR;
-export function command(run){if(!SR)return;const r=new SR();r.lang='de-CH';r.maxAlternatives=1;let got=false;r.onresult=e=>{got=true;run(e.results[0][0].transcript.trim())};r.onerror=e=>toast(e.error==='not-allowed'?'Das Mikrofon ist nicht freigegeben.':'Ich habe nichts verstanden. Tippe nochmals auf das Mikrofon.');try{if(on)toggle();r.start();toast('Sag zum Beispiel «Briefing», «Depot» oder «Suche Lawine»')}catch{}}
+/* kurze Antwort des Assistenten sprechen */
+export const speakNow=t=>say([{t:'Antwort',x:t}],'Assistent');
+/* Zuhören, falls der Browser das kann */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;export const canListen=!!SR;let hear=null;
+export function listen(part,end){if(!SR)return;if(hear){hear.stop();return}const r=hear=new SR();r.lang='de-CH';r.interimResults=true;r.maxAlternatives=1;let t='';
+ r.onresult=e=>{t=[...e.results].map(x=>x[0].transcript).join(' ').trim();part(t)};
+ r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')toast('Das Mikrofon ist hier nicht freigegeben. Nimm das Mikrofon auf deiner Tastatur.')};
+ r.onend=()=>{hear=null;end(t)};try{if(on)toggle();r.start()}catch{hear=null;end('')}}

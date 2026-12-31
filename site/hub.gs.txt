@@ -1,0 +1,147 @@
+/* Gian News: private Verbindung zu deinem Google-Kalender und deinen Mails.
+   Läuft nur in deinem eigenen Google-Konto. Mails werden nur gelesen, nie verändert oder verschickt.
+   Zwei Schlüssel schützen den Zugang. Gib dieses Script niemandem weiter. */
+var KEY = '__KEY__';        // für die App: lesen und schreiben
+var PUSH = '__PUSH__';      // nur für Mitteilungen: fällige Hinweise abholen
+var TZ = 'Europe/Zurich';
+
+function doGet() { return ContentService.createTextOutput('Das Script läuft. Kopiere diese Adresse in die App.'); }
+
+function doPost(e) {
+  var out;
+  try {
+    var q = JSON.parse(e.postData.contents);
+    if (q.k === KEY && KEY.length > 30) out = app(q);
+    else if (q.k === PUSH && PUSH.length > 30 && q.a === 'push') out = { msgs: notices() };
+    else out = { err: 'key' };
+  } catch (x) { out = { err: 'Google meldet: ' + String(x && x.message || x).slice(0, 160) }; }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function app(q) {
+  if (q.a === 'ping') return { ok: 1, mail: typeof mails === 'function' };
+  if (q.a === 'all') {
+    var items = merge(q.items || {}), r = { items: items, ev: events(q.from, q.to), ml: [], mlOff: typeof mails !== 'function' };
+    if (!r.mlOff) r.ml = mails(items);
+    return r;
+  }
+  if (q.a === 'add') return add(q.ev);
+  if (q.a === 'del') { find(q).deleteEvent(); return { ok: 1 }; }
+  if (q.a === 'mov') {
+    var ev = find(q), n = q.ev;
+    if (n.all) ev.setAllDayDates(day(n.d1), day(n.d2)); else ev.setTime(new Date(n.s), new Date(n.e));
+    return { ok: 1 };
+  }
+  return { err: 'Unbekannter Befehl' };
+}
+
+/* ---- Abgleich: jede Angabe trägt ihren Zeitpunkt, die neuste gewinnt ---- */
+function load(name) {
+  var p = PropertiesService.getScriptProperties(), n = +p.getProperty(name + '_n') || 0, s = '';
+  for (var i = 0; i < n; i++) s += p.getProperty(name + '_' + i) || '';
+  return s ? JSON.parse(s) : {};
+}
+function store(name, o) {
+  var p = PropertiesService.getScriptProperties(), s = JSON.stringify(o), size = 2800, n = Math.ceil(s.length / size), set = {}, old = +p.getProperty(name + '_n') || 0;
+  if (s.length > 230000) throw new Error('Der Speicher ist voll. Lösche alte Aufgaben.');
+  for (var i = 0; i < n; i++) set[name + '_' + i] = s.substr(i * size, size);
+  set[name + '_n'] = String(n);
+  p.setProperties(set);
+  for (var j = n; j < old; j++) p.deleteProperty(name + '_' + j);
+}
+function merge(neu) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var db = load('db'), ch = false, now = Date.now(), k;
+    for (k in neu) if (/^(td|ex|dn|ml|lv|kv)\/[\w+:.-]{1,80}$/.test(k) && typeof neu[k].u === 'number' && (!db[k] || neu[k].u > db[k].u)) { db[k] = { v: neu[k].v, u: Math.min(neu[k].u, now + 60000) }; ch = true; }
+    for (k in db) if (k.indexOf('kv/') !== 0 && now - db[k].u > 60 * 864e5 && (db[k].v === null || /^(ml|dn)\//.test(k) || (db[k].v.done && k.indexOf('td/') === 0))) { delete db[k]; ch = true; }
+    if (ch) store('db', db);
+    return db;
+  } finally { lock.releaseLock(); }
+}
+
+/* ---- Kalender ---- */
+function day(s) { var p = s.split('-'); return new Date(+p[0], p[1] - 1, +p[2]); }
+function f(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
+function events(a, b) {
+  var out = [];
+  CalendarApp.getAllCalendars().filter(function (c) { return c.isSelected() && !c.isHidden(); }).forEach(function (c) {
+    c.getEvents(day(a), day(b)).slice(0, 700).forEach(function (e) {
+      var o = { id: e.getId(), cid: c.getId(), t: e.getTitle() || 'Ohne Titel', all: e.isAllDayEvent(), rec: e.isRecurringEvent(), loc: e.getLocation() || '', own: c.isOwnedByMe() };
+      if (o.all) { o.d1 = f(e.getAllDayStartDate()); o.d2 = f(e.getAllDayEndDate()); } else { o.s = +e.getStartTime(); o.e = +e.getEndTime(); }
+      out.push(o);
+    });
+  });
+  return out;
+}
+function add(n) {
+  var c = CalendarApp.getDefaultCalendar(), o = n.loc ? { location: String(n.loc).slice(0, 200) } : {}, t = String(n.t).slice(0, 200);
+  var ev = n.all ? c.createAllDayEvent(t, day(n.d1), day(n.d2), o) : c.createEvent(t, new Date(n.s), new Date(n.e), o);
+  return { id: ev.getId(), cid: c.getId() };
+}
+/* Sucht genau diesen einen Termin, auch innerhalb einer Serie */
+function find(q) {
+  var c = q.cid ? CalendarApp.getCalendarById(q.cid) : CalendarApp.getDefaultCalendar(), whole = typeof q.s === 'string', a = whole ? day(q.s) : new Date(q.s), b = whole ? new Date(+a + 864e5) : new Date(q.s + 60000);
+  var hit = c.getEvents(a, b).filter(function (e) { return e.getId() === q.id && (whole ? e.isAllDayEvent() && f(e.getAllDayStartDate()) === q.s : +e.getStartTime() === q.s); });
+  if (hit.length !== 1) throw new Error('Diesen Termin gibt es nicht mehr.');
+  return hit[0];
+}
+/*MAIL*/
+/* ---- Mails: feste Regeln, keine KI ---- */
+var MONATE = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
+function deadline(t, at) {
+  var m = /(?:bis|frist|fällig|spätestens|zahlbar|termin|anmeldeschluss)[^.\n]{0,40}?(\d{1,2})\.\s?(?:(\d{1,2})\.(\d{4}|\d{2})?|([a-zä]{3,9})\.?\s*(\d{4})?)/i.exec(t);
+  if (!m) return null;
+  var mo = m[2] ? +m[2] : MONATE.map(function (x) { return x.slice(0, 3); }).indexOf(m[4].toLowerCase().slice(0, 3)) + 1, y = +(m[3] || m[5] || at.getFullYear());
+  if (y < 100) y += 2000;
+  if (!mo || mo > 12 || +m[1] > 31) return null;
+  var d = new Date(y, mo - 1, +m[1]);
+  if (!m[3] && !m[5] && at - d > 30 * 864e5) d = new Date(y + 1, mo - 1, +m[1]);
+  return f(d);
+}
+function gist(b) {
+  b = b.replace(/https?:\S+/g, '').replace(/^\s*>.*$/gm, '').replace(/^\s*(?:sehr geehrte|liebe|lieber|guten (?:tag|morgen|abend)|hallo|hoi|sali|dear|hi)\b[^\n]{0,60}\n/im, '').replace(/[_*=~\-]{3,}/g, ' ').replace(/\s+/g, ' ').trim();
+  var s = b.match(/[^.!?]{25,}?[.!?](?=\s|$)/g) || [b], o = '';
+  for (var i = 0; i < s.length && i < 4 && o.length + s[i].length < 230; i++) o += (o ? ' ' : '') + s[i].trim();
+  return o || b.slice(0, 200);
+}
+function mails(db) {
+  var cache = CacheService.getScriptCache(), rule = JSON.stringify((db['kv/mw'] || {}).v || {}), hit = cache.get('ml'), R = JSON.parse(rule), yes = R.yes || [], no = R.no || [];
+  if (hit) { hit = JSON.parse(hit); if (hit.rule === rule) return hit.list; }
+  var out = [], me = Session.getEffectiveUser().getEmail().toLowerCase();
+  GmailApp.search('in:inbox newer_than:10d -category:promotions -category:social', 0, 40).forEach(function (t) {
+    var m = t.getMessages().pop(), raw = m.getFrom(), addr = ((/<([^>]+)>/.exec(raw) || [0, raw])[1]).toLowerCase().trim(), subj = m.getSubject() || 'Ohne Betreff';
+    if (addr === me || no.indexOf(addr) >= 0) return;
+    var vip = yes.indexOf(addr) >= 0, body = m.getPlainBody().slice(0, 5000), tx = (subj + '\n' + body).toLowerCase();
+    var auto = /no-?reply|newsletter|notification|marketing|mailer|info@.*(?:shop|store)|donotreply|updates?@|news@/.test(addr) || !!m.getHeader('List-Unsubscribe');
+    var kind = /rechnung|zahlungserinnerung|mahnung|zahlbar bis|qr-rechnung|einzahlung/.test(tx) ? 'rechnung' : /prüfung|unterricht|schule|lehrperson|berufsbildner|überbetrieblich|hausaufgabe/.test(tx) ? 'schule' : /einladung|generalversammlung|sitzung|anmeldeschluss|terminbestätigung|aufgebot|ihr termin|dein termin/.test(tx) ? 'termin' : 'mensch';
+    var strong = /rechnung|zahlungserinnerung|mahnung|frist|terminbestätigung|aufgebot|anmeldeschluss|einladung|prüfung/.test(subj.toLowerCase());
+    if (!vip && auto && !(strong && kind !== 'mensch')) return;
+    var due = deadline(subj + '\n' + body, m.getDate()), left = due ? (day(due) - Date.now()) / 864e5 : 99;
+    out.push({ id: m.getId(), from: raw.replace(/<.*/, '').replace(/"/g, '').trim() || addr, addr: addr, subj: subj.slice(0, 160), sum: gist(body), due: left > -3 ? due : null, kind: kind, prio: vip || (left > -1 && left <= 3) ? 1 : auto ? 3 : 2, at: +m.getDate(), link: t.getPermalink() });
+  });
+  try { cache.put('ml', JSON.stringify({ rule: rule, list: out }), 240); } catch (x) { }
+  return out;
+}
+/*ENDE*/
+/* ---- Hinweise für Mitteilungen. Jeder kommt nur einmal. ---- */
+function notices() {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var db = load('db'), sent = load('sent'), now = new Date(), h = +Utilities.formatDate(now, TZ, 'H'), t0 = f(now), t1 = f(new Date(+now + 864e5)), out = [], k;
+    var say = function (id, title, body, url) { if (!sent[id] && out.length < 5) { sent[id] = +now; out.push({ title: title, body: String(body).slice(0, 220), url: url, tag: id }); } };
+    if (typeof mails === 'function') mails(db).forEach(function (m) { if (m.prio < 3 && !(db['ml/' + m.id] || {}).v && now - m.at < 12 * 36e5) say('m-' + m.id, 'Mail von ' + m.from, m.subj, '#plan/mails'); });
+    if (h >= 7) for (k in db) { var t = db[k].v; if (k.indexOf('td/') === 0 && t && !t.done && t.due && t.due <= t0) say(k + t.due, t.due < t0 ? 'Überfällig' : 'Heute fällig', t.t, '#plan/aufgaben'); }
+    if (h >= 17) events(t1, f(new Date(+now + 2 * 864e5))).forEach(function (e) { if (/(^|[^a-zäöü])(tests?|prüfung|exam|voci?|klausur)(?![a-zäöü])/i.test(e.t) || /^\d{3}-[A-Z]/.test(e.t)) say('x-' + t1 + e.t.slice(0, 40), 'Morgen Prüfung', e.t, '#plan/pruefungen'); });
+    for (k in sent) if (now - sent[k] > 20 * 864e5) delete sent[k];
+    if (out.length) store('sent', sent);
+    return out;
+  } finally { lock.releaseLock(); }
+}
+
+/* Einmal ausführen, damit Google nach den Rechten fragt */
+function einrichten() {
+  CalendarApp.getDefaultCalendar().getName();
+  if (typeof mails === 'function') GmailApp.getInboxUnreadCount();
+  console.log('Alles bereit. Jetzt oben rechts «Bereitstellen».');
+}

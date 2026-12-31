@@ -1,5 +1,5 @@
 """Push-Mitteilungen verschicken (Web Push). Läuft nach der Veröffentlichung, damit die App schon aktuell ist."""
-import base64, json, os, re, sys, time
+import base64, json, os, re, sys, urllib.request
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -39,6 +39,22 @@ def quiet(p, now, a):
     return (now.hour >= a0 or now.hour < b0) if a0 > b0 else a0 <= now.hour < b0
 
 
+def planner(hub, cache):
+    """Fällige Hinweise beim privaten Google-Script abholen: Mails, Aufgaben, Prüfungen. Inhalte werden nie protokolliert."""
+    u, k = (hub or {}).get("url", ""), (hub or {}).get("key", "")
+    if not re.fullmatch(r"https://script\.google\.com/macros/s/[\w-]{20,200}/exec", u) or len(k) < 32:
+        return []
+    if u not in cache:
+        try:
+            r = urllib.request.Request(u, json.dumps({"k": k, "a": "push"}).encode(), {"Content-Type": "text/plain", "User-Agent": "news-portal/1.0"})
+            j = json.load(urllib.request.urlopen(r, timeout=40))
+            cache[u] = [{x: str(m.get(x, ""))[:240] for x in ("title", "body", "url", "tag")} for m in j.get("msgs", [])[:5]]
+        except Exception as e:
+            print("Planer antwortet nicht:", type(e).__name__)
+            cache[u] = []
+    return cache[u]
+
+
 def main(state):
     state = Path(state)
     raw = os.environ.get("PUSH_KEYS", "")
@@ -53,6 +69,7 @@ def main(state):
     priv = ec.derive_private_key(int.from_bytes(ub(keys["box"]), "big"), ec.SECP256R1())
     now, sent, keep = datetime.now(ZoneInfo("Europe/Zurich")), 0, []
     brief = next((b for b in rd("public/briefings.json", []) if b["id"] == box.get("briefing")), None)
+    cache = {}
     for s in subs:
         try:
             p = decrypt(s, priv)
@@ -71,6 +88,8 @@ def main(state):
                 msgs.append({"title": KIND.get(a["k"], "Eilmeldung") + (": " + a["inc"]["place"] if a.get("inc") and a["inc"].get("place") else ""), "body": a["t"], "url": "#meldung/" + a["id"], "tag": a["id"]})
         if brief and p.get("topics", {}).get("briefing"):
             msgs.append({"title": brief["label"], "body": brief["lead"], "url": "#hoeren", "tag": "briefing"})
+        if 7 <= now.hour < 22:
+            msgs += planner(p.get("hub"), cache)
         alive = True
         for m in msgs:
             try:

@@ -28,7 +28,7 @@ def due(now, done):
 
 
 def heat(it, now):
-    return it["imp"] * 2 + min(3, it["n"]) - (now - it["at"]) / 3600e3 * 0.12 + (0.6 if it.get("d") else 0) + (0.3 if it.get("img") else 0) - (2.5 if it.get("lang", "de") != "de" else 0)
+    return it["imp"] * 2 + min(3, it["n"]) - (now - it["at"]) / 3600e3 * 0.12 + (0.6 if it.get("d") else 0) + (0.3 if it.get("img") else 0) - (2.5 if it.get("lang", "de") != "de" else 0.4 if it.get("foreign") else 0)
 
 
 SPK = [(r"\bCHF\b", "Franken"), (r"\bUSD\b", "Dollar"), (r"\bEUR\b", "Euro"), (r"(\d)\s?%", r"\1 Prozent"), (r"\bMio\.?", "Millionen"), (r"\bMrd\.?", "Milliarden"), (r"\bz\. ?B\.", "zum Beispiel"),
@@ -80,12 +80,27 @@ def talk(news, now, date):
             if not rx and (i.get("inc") or i["cat"] not in ("schweiz", "zuerich", "sport") or re.search(r"krieg|tote|opfer|mord|svp|\bsp\b|fdp|wahl|abstimm|initiative|missbrauch|gewalt|unfall|verletz|gestorben", low)):
                 continue
             used.add(i["id"])
-            out.append({"l": lab, "id": i["id"], "t": i["t"], "bg": sentences(i.get("d", ""), 2), "q": qs[date.toordinal() % len(qs)], "u": i["u"], "s": i["s"]})
+            out.append({"l": lab, "id": i["id"], "t": i["t"], "bg": sentences(i.get("d", ""), 2), "q": i.get("q") or qs[date.toordinal() % len(qs)], "u": i["u"], "s": i["s"]})
             break
     return out
 
 
-def build(slot, key, news, alerts, mk, now, local, prev):
+def better(i, ki):
+    """Übersetzung und Zusammenfassung einsetzen, falls vorhanden. Das Original bleibt für die Karte erhalten."""
+    k = ki.get(i["id"]) or {}
+    n = dict(i)
+    if k.get("t") and i.get("lang", "de") != "de":
+        n.update(t=k["t"], d=k.get("d", ""), lang="de", foreign=True)
+    if len(k.get("s") or []) >= 2:
+        n["d"] = " ".join(k["s"])
+    if k.get("q"):
+        n["q"] = k["q"]
+    return n
+
+
+def build(slot, key, news, alerts, mk, now, local, prev, ki=None):
+    orig = {i["id"]: i for i in news}
+    news = [better(i, ki or {}) for i in news]
     label = next(l for s, _, _, l in SLOTS if s == slot)
     span = {"morgen": 15, "mittag": 8, "abend": 13}[slot] * 3600e3
     told = {i for b in prev[:2] for s in b["sections"] for i in s["ids"]} if slot != "abend" else set()
@@ -134,11 +149,11 @@ def build(slot, key, news, alerts, mk, now, local, prev):
          "buzz": buzz["id"] if buzz and buzz["n"] >= 2 else None, "markets": mks, "talk": talk(news, now, local.date()) if slot == "morgen" else [], "seg": seg, "audio": None}
     if buzz:
         cards[buzz["id"]] = buzz
-    b["cards"] = [{k: i.get(k) for k in ("id", "t", "d", "u", "s", "img", "at", "cat", "lang", "n", "also", "imp", "inc", "teams")} for i in cards.values()]
+    b["cards"] = [{k: i.get(k) for k in ("id", "t", "d", "u", "s", "img", "at", "cat", "lang", "n", "also", "imp", "inc", "teams")} for i in (orig[c] for c in cards)]
     return b
 
 
-def run(state, news, alerts, mk, now, tz, load, save):
+def run(state, news, alerts, mk, now, tz, load, save, ki=None):
     p = state / "public/briefings.json"
     bs = load(p, [])
     local = datetime.fromtimestamp(now / 1000, tz)
@@ -148,7 +163,7 @@ def run(state, news, alerts, mk, now, tz, load, save):
         d = (d[0], f"{local:%F}-{d[0]}")
     if not d or len(news) < 8:
         return None
-    b = build(d[0], d[1], news, alerts, mk, now, local, bs)
+    b = build(d[0], d[1], news, alerts, mk, now, local, bs, ki)
     bs = [b] + bs[:20]
     save(p, bs)
     save(state / "speech.json", {"id": b["id"], "seg": b["seg"]})

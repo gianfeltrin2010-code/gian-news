@@ -1,0 +1,74 @@
+name: Zusammenfassen und Kurzfilme
+# Offenes Sprachmodell und Stimme rechnen direkt auf der GitHub-Maschine. Kein Konto, kein Schlüssel, keine Tokens.
+# Fällt dieser Lauf aus, laufen News, Kurse und Mitteilungen normal weiter.
+on:
+  schedule:
+    - cron: "35 3,6,8,13 * * *"
+    - cron: "5 11,16,18 * * *"
+  push:
+    branches: [main]
+    paths: [scripts/ki.py, scripts/shorts.py, .github/workflows/ki.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: ki
+  cancel-in-progress: false
+env:
+  LLAMA: https://github.com/ggml-org/llama.cpp/releases/download/b13866/llama-b13866-bin-ubuntu-x64.tar.gz
+  LLAMA_SHA: d08b17a5361a6588b59d56caddc4d4677d2cb86c7857328612577e095db7e243
+  MODELL: https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF/resolve/bc014a17be43adabd7066b7a86075ff935c6a4e2/Qwen3.5-35B-A3B-UD-IQ3_XXS.gguf
+  MODELL_SHA: 9f7f59280fcac9373f9122de0ed7a19e014fc14120a68b343ea46ac5f5dd96cd
+jobs:
+  ki:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Stand holen
+        run: |
+          mkdir -p daten ki
+          git fetch --depth 1 origin data
+          git archive FETCH_HEAD public/news.json public/reels.json | tar -x -C daten
+          if git fetch --depth 1 origin ki; then git archive FETCH_HEAD | tar -x -C ki; fi
+          cp daten/public/news.json daten/public/reels.json ki/
+      - name: Modell holen
+        run: |
+          mkdir -p /tmp/l
+          curl -sfL --retry 3 -o /tmp/l.tgz "$LLAMA"
+          echo "$LLAMA_SHA  /tmp/l.tgz" | sha256sum -c
+          tar xf /tmp/l.tgz -C /tmp/l
+          curl -sfL --retry 3 -o /tmp/m.gguf "$MODELL"
+          echo "$MODELL_SHA  /tmp/m.gguf" | sha256sum -c
+      - name: Übersetzen und zusammenfassen
+        run: python scripts/ki.py ki "$(find /tmp/l -name llama-server -type f | head -1)" /tmp/m.gguf 17 --zeigen
+      - uses: actions/cache@v6
+        with:
+          path: ~/stimme
+          key: piper-thorsten-high-1
+      - name: Kurzfilme bauen
+        run: |
+          rm -f /tmp/m.gguf
+          pip install -q piper-tts || true
+          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          mkdir -p ~/stimme
+          test -s ~/stimme/de_DE-thorsten-high.onnx || python -m piper_tts.download_voices de_DE-thorsten-high --download-dir ~/stimme
+          python scripts/shorts.py ki ~/stimme
+      - name: Sichern und veröffentlichen
+        run: |
+          cd ki
+          rm -f news.json reels.json
+          rm -rf .git
+          git init -q -b ki
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Stand $(TZ=Europe/Zurich date '+%d.%m.%Y %H:%M')"
+          git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ki
+          GH_TOKEN="$GITHUB_TOKEN" gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/update.yml/dispatches" -f ref=main
