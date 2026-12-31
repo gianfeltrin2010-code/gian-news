@@ -1,3 +1,3 @@
-{"name":"Gian News","short_name":"Gian News","description":"News, Reels, Planer und Depot","lang":"de-CH","id":"./","start_url":"./#heute","scope":"./","display":"standalone","background_color":"#121113","theme_color":"#121113","categories":["news","finance"],
+{"name":"Gian News","short_name":"Gian News","description":"News, Planer und Depot","lang":"de-CH","id":"./","start_url":"./#heute","scope":"./","display":"standalone","background_color":"#101f5c","theme_color":"#101f5c","categories":["news","finance"],
 "icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icons/maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}],
-"shortcuts":[{"name":"Planer","url":"./#plan"},{"name":"Reels","url":"./#reels"},{"name":"Depot","url":"./#depot"},{"name":"Briefing hören","url":"./#hoeren"}]}
+"shortcuts":[{"name":"Planer","url":"./#plan"},{"name":"Dein Tag","url":"./#reels"},{"name":"Depot","url":"./#depot"},{"name":"Briefing hören","url":"./#hoeren"}]}

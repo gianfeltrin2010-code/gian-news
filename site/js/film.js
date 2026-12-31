@@ -1,7 +1,7 @@
 /* «Dein Tag»: ein einziger animierter Film mit Stimme und Musik. Die Tonspur ist die Uhr, die Bilder laufen dazu.
    Termine und Depot kommen erst hier auf dem Gerät dazu und stehen nie in der öffentlichen Datei. */
 import {$,$$,esc,url,D,S,I,ok,nf,chf,sg,pc,hm,longday,ymd,toast,go} from './core.js';
-import {pf,value,series} from './pf.js';import * as P from './plan.js';import * as V from './voice.js';import {zeit} from './news.js';
+import {pf,value,series} from './pf.js';import * as P from './plan.js';import * as V from './voice.js';
 const au=new Audio();au.preload='metadata';
 let run=null,wish=false;
 const NAME={schweiz:'Schweiz',zuerich:'Zürich und Aargau',welt:'Welt',wirtschaft:'Wirtschaft',skandale:'Skandale',sport:'Sport'};
@@ -30,7 +30,7 @@ const SC={
 const FM={pc:v=>(v>0?'+':v<0?'−':'')+nf(Math.abs(v),1)+' %',chf:v=>chf(v,0)};
 export function page(el){document.body.classList.add('reels');const f=film();let dead=false;
  if(!f){el.innerHTML=`<div id="feed" class="film"><div class="fpo"><h2>Dein Tag</h2><p>Der erste Film entsteht beim nächsten Lauf.</p><a class="btn" href="#reels/alle">Andere Kurzvideos</a></div></div>`;return()=>document.body.classList.remove('reels')}
- el.innerHTML=`<div id="feed" class="film"><div class="fst"><div class="fbl"><img src="foto/${zeit()}.webp" alt=""></div><div class="fsc"></div><div class="fbar">${f.scenes.map(()=>'<i></i>').join('')}</div><button class="ftap" aria-label="Anhalten oder weiter"></button><div class="fct"><button class="ib" data-f="b" aria-label="Eine Szene zurück" style="transform:scaleX(-1)">${I.next}</button><button class="btn" data-f="r">Mehr lesen</button><button class="ib" data-f="n" aria-label="Eine Szene weiter">${I.next}</button></div>
+ el.innerHTML=`<div id="feed" class="film"><div class="fst"><div class="fbl">${pic(f.scenes.find(x=>x.img)||{})}</div><div class="fsc"></div><div class="fbar">${f.scenes.map(()=>'<i></i>').join('')}</div><button class="ftap" aria-label="Anhalten oder weiter"></button><div class="fct"><button class="ib" data-f="b" aria-label="Eine Szene zurück" style="transform:scaleX(-1)">${I.next}</button><button class="btn" data-f="r">Mehr lesen</button><button class="ib" data-f="n" aria-label="Eine Szene weiter">${I.next}</button></div>
   <div class="fpo"><div class="pin"><p>${esc(longday(f.at))}, ${esc(hm(f.at))}</p><h2>Dein Tag</h2><button class="fgo" data-f="go">${I.play}<span>Abspielen</span></button><small>${Math.round(f.dur)} Sekunden, mit Ton</small><a href="#reels/alle">Andere Kurzvideos ansehen</a></div></div></div></div>`;
  const st=$('.fst',el),box=$('.fsc',el),po=$('.fpo',el),bars=$$('.fbar i',el);let cur=-1,on=false,raf=0,base=0,t0=0,useAu=false,sp=[],ws=[],nm=[],last=-1,done=false;
  const clock=()=>useAu?au.currentTime:base+(on?(performance.now()-t0)/1000:0);

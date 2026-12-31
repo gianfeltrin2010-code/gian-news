@@ -26,4 +26,3 @@ Die App öffnet vorausgefüllte Issues, um einen neuen Titel abzufragen (`symbol
 
 Stimme: [Piper](https://github.com/OHF-Voice/piper1-gpl) mit «Thorsten». Schrift: Mona Sans (SIL OFL). QR-Code: qrcode-generator von Kazuhiko Arase (MIT). «Heute vor Jahren»: Wikipedia, CC BY-SA 4.0.
 
-Die Bergfotos in `site/foto/` stammen von Unsplash (Unsplash-Lizenz), die Schrift Mona Sans steht unter der SIL Open Font License.

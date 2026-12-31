@@ -1,12 +1,14 @@
 import {$,$$,esc,url,D,S,I,REPO,ago,hm,toast,go,ymd} from './core.js';
-import {top,item,prof,CATS,dayIx,has} from './news.js';
+import {top,kachel,item,prof,CATS,dayIx,has} from './news.js';
 import * as V from './voice.js';import * as N from './push.js';import * as PL from './plan.js';
-const back='<a class="btn txt" href="#mehr" style="margin-bottom:6px">Zurück</a>';
-const pg=(h,b,p='')=>`<div class="page">${top(h,p)}${b}</div>`;const sec=(t,h,p='')=>`<section class="sec"><header><h2>${t}</h2></header>${p?`<p class="intro">${p}</p>`:''}${h}</section>`;
+const back='';
+const pg=(h,b,p='')=>`<div class="page">${top(h,p)}${b}</div>`;const sec=(t,h,p='')=>`<section class="sec"><header><h2>${t}</h2></header>${p?`<p class="intro">${p}</p>`:''}<div class="kasten">${h}</div></section>`;
 const sw=(id,on,t,p='')=>`<label class="row"><span><b>${t}</b>${p?`<small>${p}</small>`:''}</span><input type="checkbox" class="sw" role="switch" data-k="${id}" ${on?'checked':''}></label>`;
 export function page(el,sub){({wissen,interessen,mitteilungen,stimme,geraet,gemerkt,quellen}[sub]||menu)(el)}
-function menu(el){const n=S.get('saved',[]).length,l=S.get('links',[]);const r=(h,t,p)=>`<a class="row" href="#${h}"><span><b>${t}</b><small>${p}</small></span>${I.go}</a>`;
- el.innerHTML=pg('Einstellungen',`<div class="cols"><div>${r('hoeren','Briefing hören','Alle Ausgaben, mitlesen und springen')}${r('mehr/gemerkt','Gemerkt',n?`${n} Meldungen und Reels`:'Noch nichts gemerkt')}${r('mehr/interessen','Interessen','Themen, Teams und Begriffe, denen du folgst')}</div><div>${r('plan/google','Google',S.get('hub')?'Mit Google verbunden':'Kalender, Mails und Mitteilungen verbinden')}${r('mehr/mitteilungen','Mitteilungen',S.get('pushon')?'Eingeschaltet auf diesem Gerät':'Eilmeldungen direkt aufs Handy')}${r('mehr/stimme','Stimme und Tempo','Wer vorliest und wie schnell')}${r('mehr/geraet','Dieses Gerät','Darstellung, PIN, Einrichtung und Sicherung')}${r('mehr/quellen','Quellen','Woher die Meldungen kommen und ob alles läuft')}</div></div>${l.length?sec('Deine Links',l.map(x=>url(x.u)?`<a class="row" href="${url(x.u)}" target="_blank" rel="noopener noreferrer"><span><b>${esc(x.t)}</b><small>${esc(x.d||'')}</small></span>${I.read}</a>`:'').join('')):''}`)}
+function menu(el){const n=S.get('saved',[]).length,l=S.get('links',[]),k=(...a)=>kachel(...a);
+ el.innerHTML=pg('Mehr',`<div class="tiles alle">${k('reels',I.film,'Dein Tag','Film')}${k('hoeren',I.snd,'Briefing','Hören')}${k('wissen',I.know,'Wissen','Lektionen')}${k('mehr/gemerkt',I.save,'Gemerkt',n||'Leer')}${k('reels/alle',I.play,'Kurzvideos','Ansehen')}${k('mehr/interessen',I.heart,'Interessen','Wählen')}</div>
+ ${sec('Einstellungen',`<div class="kasten">${[['mehr/mitteilungen',I.bell,'Mitteilungen',S.get('pushon')?'An':'Aus'],['plan/google',I.link,'Google',S.get('hub')?'Verbunden':'Nicht verbunden'],['mehr/stimme',I.mic,'Stimme und Tempo',''],['mehr/geraet',I.phone,'Dieses Gerät',''],['mehr/quellen',I.list,'Quellen','']].map(([h,i,t,v])=>`<a class="row" href="#${h}"><i class="ic">${i}</i><b>${t}</b><small>${v}</small>${I.go}</a>`).join('')}</div>`)}
+ ${l.length?sec('Deine Links',`<div class="kasten">${l.map(x=>url(x.u)?`<a class="row" href="${url(x.u)}" target="_blank" rel="noopener noreferrer"><b>${esc(x.t)}</b>${I.read}</a>`:'').join('')}</div>`):''}`)}
 let lx=null;
 /* Lektion, deren Begriffe gerade in den News vorkommen */
 function now(L,t){let b=null;const N1=D.news.items.filter(i=>['wirtschaft','welt','schweiz','skandale'].includes(i.cat)&&(!i.lang||i.lang==='de')).slice(0,200);L.forEach((l,k)=>{if(k===t)return;const w=(l.terms||[]).map(x=>x.de.toLowerCase()).filter(x=>x.length>4&&!x.includes(' '));const h=N1.filter(i=>w.some(x=>has((i.t+' '+(i.d||'')).toLowerCase(),x)));const s=h.length;if(s&&(!b||s<b.s))b={k,i:h[0],s}});return b}
