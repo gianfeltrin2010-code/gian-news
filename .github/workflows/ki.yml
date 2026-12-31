@@ -7,7 +7,7 @@ on:
     - cron: "5 11,16,18 * * *"
   push:
     branches: [main]
-    paths: [scripts/ki.py, scripts/shorts.py, .github/workflows/ki.yml]
+    paths: [scripts/ki.py, scripts/shorts.py, scripts/film.py, .github/workflows/ki.yml]
   workflow_dispatch:
 permissions:
   contents: write
@@ -60,6 +60,15 @@ jobs:
           mkdir -p ~/stimme
           test -s ~/stimme/de_DE-thorsten-high.onnx || python -m piper_tts.download_voices de_DE-thorsten-high --download-dir ~/stimme
           python scripts/shorts.py ki ~/stimme
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/supertonic3
+          key: supertonic-3-1
+      - name: Film «Dein Tag» bauen
+        run: |
+          pip install -q supertonic numpy || true
+          pip install -q --no-deps num2words
+          python scripts/film.py ki ~/stimme || true
       - name: Sichern und veröffentlichen
         run: |
           cd ki

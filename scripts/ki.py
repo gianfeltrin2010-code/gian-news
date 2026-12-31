@@ -85,6 +85,20 @@ def summary(i, txt):
     return {"s": s, "f": f if 20 < len(f) < 260 and sound(f, src) and f not in s else "", "q": q if q.endswith("?") and not LEID.search(i["t"] + " " + " ".join(s)) and not re.search(r"\b(gesehen|gehört|erlebt|dabei)\b", q) and len(q) < 200 and sound(q, src) else ""}
 
 
+def film(i, k):
+    """Ein gesprochener Satz für den Film «Dein Tag», dazu die eindrücklichste Zahl."""
+    src = f"{i['t']}\n{i.get('d', '')}\n{k.get('t', '')}\n{' '.join(k.get('s') or [])}"
+    a = ask(REGEL + " Du schreibst für einen kurzen Nachrichtenfilm. Sag die Meldung in einem oder zwei kurzen Sätzen, zusammen 12 bis 22 Wörter, so wie ein junger Moderator sie einem Freund erzählt: zuerst was passiert ist und wo, klar und lebendig, ohne Floskeln, ohne Übertreibung, ohne Fragen. Nenne dann die eine Zahl aus deinem Satz, die am meisten auffällt, als reine Ziffern, und das Wort dazu, zum Beispiel «Tote», «Millionen Franken» oder «Meter». Jahre, Daten, Uhrzeiten und Altersangaben zählen nicht. Gibt es keine auffällige Zahl, lass beide Felder leer.",
+            src, {"satz": STR, "zahl": STR, "wort": STR}, 160)
+    v, z, w = clean(a["satz"]), re.sub(r"['’ ]", "", a["zahl"].strip()), clean(a["wort"]).strip(".")
+    if not 40 < len(v) < 230 or not 7 <= len(v.split()) <= 30 or not sound(v, src):
+        return None
+    out = {"v": v}
+    if re.fullmatch(r"\d{1,7}", z) and int(z) > 2 and re.sub(r"['’ ]", "", v).find(z) >= 0 and 2 < len(w) < 26 and not re.search(r"\d|jahr|uhr|alt", w, re.I) and sound(w, src):
+        out["z"] = {"n": int(z), "u": w}
+    return out
+
+
 LEID = re.compile(r"\btot\b|tote[nr]?\b|tödlich|getötet|gestorben|verletzt|opfer|leiche|missbrauch|messer|schuss|geschlagen|angriff|anschlag|massaker|lawine|vermisst|unfall|terror", re.I)
 AUFRUF = re.compile(r"whatsapp|schick(t|en|e)? uns|schickt?\b.*(bild|foto|video)|deine meinung|umfrage|ticker|quiz|horoskop|gewinnspiel|liveticker", re.I)
 
@@ -113,7 +127,7 @@ def main(state, server, model, minutes=9):
         jobs += [("s", tops[a])] if a < len(tops) else []
         jobs += [("t", vids[a])] if a < len(vids) else []
     done = {"t": 0, "s": 0, "x": 0}
-    if jobs:
+    if jobs or news:
         srv = subprocess.Popen([server, "-m", model, "--port", str(PORT), "-c", "4096", "-np", "1", "--no-webui", "--reasoning-budget", "0"], stdout=subprocess.DEVNULL, stderr=open("/tmp/llama.log", "w"))
         try:
             for _ in range(120):
@@ -141,6 +155,18 @@ def main(state, server, model, minutes=9):
                 old[i["id"]] = {**old.get(i["id"], {}), **(r or ({"s": []} if k == "s" else {})), "at": now}
                 if "--zeigen" in sys.argv:
                     print(f"[{time.time() - t0:.0f}s] {k} {i['s']}: {i['t']}\n   {json.dumps(r, ensure_ascii=False)}")
+            import film as F
+            for i in F.pick(news, old, now):
+                k = old.setdefault(i["id"], {"at": now})
+                if k.get("v") or time.time() > end + 60:
+                    continue
+                try:
+                    r = film(i, k)
+                except Exception as e:
+                    print("Fehler:", type(e).__name__, str(e)[:100])
+                    r = None
+                k.update(r or {})
+                print("Film:", i["t"], "\n  ", json.dumps(r, ensure_ascii=False))
         finally:
             srv.terminate()
     ids = {i["id"] for i in news} | {r["id"] for r in reels}

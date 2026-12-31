@@ -1,6 +1,6 @@
 # Gian News
 
-News, eigene Kurzfilme, Reels, Vorlesen, Planer, Assistent und Depot als installierbare App: https://gianfeltrin2010-code.github.io/gian-news/
+News, der Film «Dein Tag», kurze Briefings, Planer, Assistent und Depot als installierbare App: https://gianfeltrin2010-code.github.io/gian-news/
 
 Alles läuft ohne KI-Anbieter und ohne laufende Kosten. Übersetzungen und Zusammenfassungen rechnet ein offenes Sprachmodell (Qwen3.5-35B-A3B, Apache 2.0, mit llama.cpp) direkt in GitHub Actions; jede Zahl wird gegen die Quelle geprüft. GitHub Actions holt etwa alle 15 Minuten Nachrichten, Videos und Kurse, baut dreimal am Tag ein Briefing mit Tonspur und verschickt Eilmeldungen.
 
@@ -13,6 +13,7 @@ Alles läuft ohne KI-Anbieter und ohne laufende Kosten. Übersetzungen und Zusam
 - `config/symbols.json`: Titel, deren Kurse abgefragt werden
 - `scripts/`: Abruf, Sortierung, Briefing, Stimme, Mitteilungen
 - `scripts/ki.py`, `scripts/shorts.py`: Übersetzen, Zusammenfassen, eigene Kurzfilme mit Stimme (Ablauf `ki.yml`, Branch `ki`)
+- `scripts/film.py`: der Film «Dein Tag», dreimal am Tag: Szenen, Stimme und selbst berechnete Musik. Depot und Termine setzt erst das Gerät ein.
 - `site/`: die App
 - `site/hub.gs.txt`: Vorlage für das private Google-Script (Kalender, Mails, Abgleich)
 - Branch `data`: letzter Stand der Daten, wird bei jedem Lauf ersetzt
@@ -23,4 +24,4 @@ Das Repository ist öffentlich. Bestand, Interessen und Gemerktes liegen nur im 
 ## Bedienung über Issues
 Die App öffnet vorausgefüllte Issues, um ein Gerät anzumelden (`push`) oder einen Titel abzufragen (`symbol: KO`). Nur Issues des Besitzers werden bearbeitet.
 
-Stimme: [Piper](https://github.com/OHF-Voice/piper1-gpl) mit «Thorsten». Schrift: Mona Sans (SIL OFL). «Heute vor Jahren»: Wikipedia, CC BY-SA 4.0.
+Stimme: [Piper](https://github.com/OHF-Voice/piper1-gpl) mit «Thorsten». Schrift: Schibsted Grotesk (SIL OFL). «Heute vor Jahren»: Wikipedia, CC BY-SA 4.0.

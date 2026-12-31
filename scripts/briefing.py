@@ -31,6 +31,31 @@ def heat(it, now):
     return it["imp"] * 2 + min(3, it["n"]) - (now - it["at"]) / 3600e3 * 0.12 + (0.6 if it.get("d") else 0) + (0.3 if it.get("img") else 0) - (2.5 if it.get("lang", "de") != "de" else 0.4 if it.get("foreign") else 0)
 
 
+KLEIN = re.compile(r"einbruch|einbrecher|gestohlen|diebstahl|festgenommen|verhaftet|blech|selbstunfall|fahrausweis|alkohol am steuer|zeugen gesucht|zeugenaufruf|sachschaden", re.I)
+
+
+def rank(it, now):
+    """Reihenfolge für das Briefing: Wichtigkeit zählt stärker, kleine Polizeimeldungen rutschen nach hinten."""
+    i = it.get("inc") or {}
+    small = (i and not i.get("dead") and not i.get("closed")) or (KLEIN.search(it["t"]) and not i.get("dead"))
+    return heat(it, now) + it["imp"] - (4 if small else 0)
+
+
+def top(cards, now, n=5):
+    """Die kurzen Punkte: von jedem Thema höchstens zwei, Sport einmal, Wirtschaft möglichst dabei."""
+    rows, per, out = sorted(cards, key=lambda i: -rank(i, now)), {}, []
+    for i in rows:
+        if i.get("lang", "de") == "de" and per.get(i["cat"], 0) < (1 if i["cat"] == "sport" else 2):
+            per[i["cat"]] = per.get(i["cat"], 0) + 1
+            out.append(i)
+    keep = out[:n]
+    if not any(i["cat"] == "wirtschaft" for i in keep):
+        w = next((i for i in out if i["cat"] == "wirtschaft"), None)
+        if w and len(keep) == n:
+            keep[-1] = w
+    return keep
+
+
 SPK = [(r"\bCHF\b", "Franken"), (r"\bUSD\b", "Dollar"), (r"\bEUR\b", "Euro"), (r"(\d)\s?%", r"\1 Prozent"), (r"\bMio\.?", "Millionen"), (r"\bMrd\.?", "Milliarden"), (r"\bz\. ?B\.", "zum Beispiel"),
        (r"\bSt\. ", "Sankt "), (r"\bNr\.", "Nummer"), (r"\bca\.", "zirka"), (r"\bDr\.", "Doktor"), (r"\bu\. ?a\.", "unter anderem"), (r"\bbzw\.", "beziehungsweise"), (r"&", " und "), (r"[«»„“”\"*_#|]", ""), (r"\s[–—-]\s", ", "),
        (r"(\d)['’](\d{3})", r"\1\2"), (r"\bAG\b(?=[:,.]|$)", "Aargau"), (r"\bZH\b", "Zürich"), (r"\bGR\b", "Graubünden"), (r"\bFCB\b", "F C B"), (r"\bSBB\b", "S B B"), (r"\s?\((?:[^()]*)\)", "")]
@@ -46,7 +71,7 @@ def speak(t):
 
 def sentences(t, n=2, cap=260):
     out = ""
-    for s in re.split(r"(?<=[.!?])\s+(?=[A-ZÄÖÜ«])", t or ""):
+    for s in re.split(r"(?<=[.!?])(?<!\d\.)(?<!\b[A-Z]\.)(?<!St\.)(?<!Dr\.)\s+(?=[A-ZÄÖÜ«])", t or ""):
         if s.endswith("…") or len(out) + len(s) > cap or n == 0:
             break
         out += (" " if out else "") + s
@@ -114,38 +139,30 @@ def build(slot, key, news, alerts, mk, now, local, prev, ki=None):
         cards.update({i["id"]: i for i in rows})
     lage = sorted([i for i in news if i.get("inc") and i["inc"]["ct"] and now - i["at"] < 24 * 3600e3 and (i["inc"]["dead"] or i["inc"]["closed"] or i["inc"]["ct"] in ("AG", "ZH", "GR"))], key=lambda i: (-i["imp"], -i["at"]))[:6]
     cards.update({i["id"]: i for i in lage})
-    order = sorted([i for i in cards.values() if i["cat"] != "sport"], key=lambda i: -heat(i, now))
+    order = sorted([i for i in cards.values() if i["cat"] != "sport"], key=lambda i: -rank(i, now))
+    pts = top(cards.values(), now)
     mks = markets(mk, now)
     # Vorlesetext in Abschnitten, damit die App springen kann. Nur deutsche Meldungen, sonst klingt es falsch.
     seg, spoken = [], set()
     hi = {"morgen": "Guten Morgen.", "mittag": "Hallo.", "abend": "Guten Abend."}[slot]
-    seg.append({"t": label, "x": f"{hi} Es ist {DAY[local.weekday()]}, der {local.day}. {MONTH[local.month - 1]}. Hier ist dein {label}."})
+    seg.append({"t": label, "x": f"{hi} Es ist {DAY[local.weekday()]}, der {local.day}. {MONTH[local.month - 1]}. Das ist neu."})
 
     def add(i, intro=""):
         if i["id"] in spoken or i.get("lang", "de") != "de":
             return False
         spoken.add(i["id"])
-        seg.append({"t": i["t"], "id": i["id"], "x": (intro + " " if intro else "") + speak(i["t"]) + " " + speak(sentences(i.get("d", ""), 2)) if i.get("d") else (intro + " " if intro else "") + speak(i["t"])})
+        seg.append({"t": i["t"], "id": i["id"], "x": (intro + " " if intro else "") + speak(i["t"]) + " " + speak(sentences(i.get("d", ""), 1)) if i.get("d") else (intro + " " if intro else "") + speak(i["t"])})
         return True
 
-    n = 0
-    for i in order:
-        if n >= (4 if slot != "mittag" else 3):
-            break
-        n += add(i, "Das Wichtigste zuerst." if n == 0 else "")
-    for k, intro, mx in (("lage", "Aus den Polizeimeldungen.", 2), ("wirtschaft", "Zur Wirtschaft.", 2), ("skandale", "", 1), ("sport", "Und zum Sport.", 2)):
-        rows = lage if k == "lage" else [cards[i] for s in secs if s["key"] == k for i in s["ids"]]
-        c = 0
-        for i in rows:
-            if c >= mx:
-                break
-            c += add(i, intro if c == 0 else "")
+    # Vorgelesen werden genau die kurzen Punkte, das dauert etwa eine Minute
+    for i in sorted(pts, key=lambda i: i["cat"] == "sport"):
+        add(i, "Und zum Sport." if i["cat"] == "sport" else "")
     line = [f"{'Der ' if m['n'] in ('SMI', 'Nasdaq') else ''}{speak(m['n'])[:-1]} {'gewinnt' if m['ch'] >= 0 else 'verliert'} {pct(m['ch'])}" for m in mks[:3] if m["sym"] in ("^SSMI", "^GSPC", "^IXIC")]
     if line:
         seg.append({"t": "Börse", "x": "Ein Blick auf die Börse. " + ". ".join(line) + "."})
-    seg.append({"t": "Schluss", "x": "Das war dein Überblick. Alle Quellen findest du in der App."})
+    seg.append({"t": "Schluss", "x": "Mehr dazu findest du in der App."})
     buzz = max((i for i in fresh if i["cat"] != "sport"), key=lambda i: (i["n"], i["imp"]), default=None)
-    b = {"id": key, "slot": slot, "label": label, "at": now, "lead": order[0]["t"] if order else "Wenig Neues", "sections": secs, "lage": [i["id"] for i in lage],
+    b = {"id": key, "slot": slot, "label": label, "at": now, "lead": order[0]["t"] if order else "Wenig Neues", "top": [i["id"] for i in pts], "sections": secs, "lage": [i["id"] for i in lage],
          "buzz": buzz["id"] if buzz and buzz["n"] >= 2 else None, "markets": mks, "talk": talk(news, now, local.date()) if slot == "morgen" else [], "seg": seg, "audio": None}
     if buzz:
         cards[buzz["id"]] = buzz
