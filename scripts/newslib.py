@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
-UA = "Mozilla/5.0 (X11; Linux x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+UA = "news-portal/1.0 (personal RSS reader)"
 
 
 def get(url, timeout=20, limit=6_000_000, headers=None):
@@ -23,6 +23,14 @@ def strip(s, n=None):
         m = re.match(r"(.*[.!?])\s", cut + " ", re.S)
         s = m.group(1) if m and len(m.group(1)) > n * 0.45 else cut.rsplit(" ", 1)[0] + " …"
     return s
+
+
+def clean_title(t):
+    """Rubriken und Reste entfernen, die nicht zur Schlagzeile gehören. Leer = unbrauchbar."""
+    t = re.sub(r"^(?:[A-ZÄÖÜ]{4,}[A-ZÄÖÜ /]*|Liveticker|Live|Video|Podcast)\s*[-–|:]\s+(?=\S)", "", t or "").strip(" -–|")
+    if len(t) < 14 or len(re.findall(r"[A-Za-zÀ-ÿ]", t)) < len(t) * 0.5:
+        return ""
+    return t
 
 
 def tag(e):
@@ -179,6 +187,8 @@ def incident(it):
     place, ct = canton(text)
     if not ct and not it.get("police"):
         return None
+    if it.get("lang", "de") != "de" or it.get("s") in ("DIE ZEIT", "Bild", "Spiegel", "WELT", "FAZ") or re.search(r"neus?ten? (polizei)?meldungen", low):
+        return None
     if FOREIGN.search(it["t"]) and not re.search(r"\b(" + "|".join(CANT) + r")\b", it["t"]):
         return None
     if it.get("cat") == "sport":
@@ -198,7 +208,7 @@ ZH = re.compile(r"zürich|zürcher|winterthur|aargau|\bbaden\b|zurzach|gebenstor
 SPORT = re.compile(r"fussball|eishockey|\bnati\b|super league|national league|champions league|\btor(e|schütze)\b|trainer|skirennen|slalom|abfahrt|riesenslalom|tennis|formel 1|olympi|weltcup|spengler|barça|barcelona|zsc|hcd\b|hc davos|playoff|derby|handball|odermatt|premier league", re.I)
 SWISS = re.compile(r"schweiz|bundesrat|nationalrat|ständerat|bern\b|basel|luzern|genf|lausanne|st\. gallen|sbb|kanton|gemeinde|volksabstimmung|initiative|svp|\bsp\b|fdp|grüne|mitte-", re.I)
 TEAMS = {"FC Barcelona": r"\bbarça\b|\bbarcelona\b|\bbarca\b", "HC Davos": r"hc davos|\bhcd\b|spengler", "ZSC Lions": r"\bzsc\b|zsc lions", "EHC Kloten": r"ehc kloten|\bkloten\b.*(eishockey|spiel|sieg|tor|playoff|trainer|liga)"}
-JUNK = re.compile(r"horoskop|gewinnspiel|rabatt|gutschein|prospekt|wettquoten|sudoku|kreuzworträtsel|anzeige:|sponsored|black friday|aktie kaufen oder|kursziel|deals?\b.*prozent", re.I)
+JUNK = re.compile(r"horoskop|gewinnspiel|zu gewinnen|bildstrecke|kreditkarte beantragen|rabatt|gutschein|prospekt|wettquoten|sudoku|kreuzworträtsel|anzeige:|sponsored|black friday|aktie kaufen oder|kursziel|deals?\b.*prozent", re.I)
 
 
 def category(it):
@@ -269,7 +279,8 @@ def cluster(items):
 
 def importance(it):
     low = (it["t"] + " " + it.get("d", "")).lower()
-    v = 1 + min(3, (it["n"] - 1) * 0.8) + (0.6 if it.get("top") else 0)
+    ticker = re.search(r"neus?ten? (polizei)?meldungen|jahresrückblick|rückblick", low)
+    v = 1 + (0 if ticker else min(3, (it["n"] - 1) * 0.8)) + (0.6 if it.get("top") else 0)
     if it.get("inc"):
         i = it["inc"]
         v += (1.5 if i["dead"] else 0) + (0.5 if i["closed"] else 0) + (0.7 if SERIOUS.search(low) else 0)

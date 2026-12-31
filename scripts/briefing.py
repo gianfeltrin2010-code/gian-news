@@ -40,6 +40,7 @@ def speak(t):
     for a, b in SPK:
         t = re.sub(a, b, t)
     t = re.sub(r"\s+", " ", t).strip(" ,:;")
+    t = re.sub(r"^[.!?]+\s*|(?<=[.!?])\s*\.(?=\s|$)", "", t)
     return t if not t or t[-1] in ".!?" else t + "."
 
 

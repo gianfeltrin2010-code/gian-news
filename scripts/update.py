@@ -14,6 +14,7 @@ ROOT = Path(__file__).parents[1]
 TZ = ZoneInfo("Europe/Zurich")
 NOW = int(time.time() * 1000)
 H = 3600_000
+BLOCK = {"KarloBag.eu", "TIKR.com", "Invezz", "Bild Sportwetten", "SportNews.bz", "Transfermarkt", "www.kicker.ch", "https://www.kicker.ch/", "Google News"}
 
 
 def load(p, d):
@@ -49,7 +50,12 @@ def fetch_news(cfg):
             if k == "gn":
                 r["t"] = re.sub(r"\s+[-–|]\s+[^-–|]{2,40}$", "", r["t"])
                 src = src or r["src"] or "Google News"
+                if r["t"].strip(" -–") == src:
+                    continue
                 r["d"] = ""
+            r["t"] = N.clean_title(r["t"])
+            if k == "gn" and not f.get("s") and (src in BLOCK or re.search(r"[^\x00-\u024f’–]", src)):
+                continue
             at = r["at"]
             if not at or at > NOW + H or NOW - at > 48 * H or len(r["t"]) < 12 or N.JUNK.search(r["t"]):
                 continue
@@ -61,8 +67,18 @@ def fetch_news(cfg):
             out.append(it)
         return {"s": name, "u": url, "ok": True, "n": len(out)}, out
 
-    with ThreadPoolExecutor(12) as ex:
-        res = list(ex.map(run, jobs))
+    def run_google(job):  # nacheinander und mit Pause, sonst lehnt Google Anfragen ab
+        r = run(job)
+        if not r[0]["ok"] and "429" in r[0]["err"]:
+            time.sleep(5)
+            r = run(job)
+        time.sleep(0.5)
+        return r
+
+    n = len(cfg["feeds"])
+    with ThreadPoolExecutor(12) as ex, ThreadPoolExecutor(2) as gx:
+        a, b = ex.map(run, jobs[:n]), gx.map(run_google, jobs[n:])
+        res = list(a) + list(b)
     diag = [r[0] for r in res]
     seen, items = set(), []
     for _, rows in res:
@@ -120,27 +136,37 @@ def fetch_reels(cfg, old):
 
 
 # ---------- Kurse ----------
-def chart(sym, rng="1y"):
-    err = None
+def quote(r):
+    """Kurs, Vortag und Jahresverlauf aus einer Yahoo-Antwort lesen."""
+    m = r["meta"]
+    ts, cl = r.get("timestamp") or [], (r["indicators"]["quote"][0].get("close") or [])
+    pts = [(int(t // 86400), c) for t, c in zip(ts, cl) if c]
+    price, ccy, f = m["regularMarketPrice"], m.get("currency") or "", 1
+    if ccy == "GBp":
+        ccy, f = "GBP", 0.01
+    day = int(m["regularMarketTime"] // 86400)
+    prev = next((c for d, c in reversed(pts) if d < day), None) or m.get("chartPreviousClose")
+    dig = lambda x: float(f"{x * f:.6g}")
+    return {"price": dig(price), "prev": dig(prev) if prev else None, "ccy": ccy, "time": m["regularMarketTime"], "exch": m.get("fullExchangeName") or ""}, \
+        [[d for d, _ in pts], [dig(c) for _, c in pts]]
+
+
+def quotes(syms):
+    """Bis zu 15 Titel pro Anfrage. Gibt ({sym: (kurs, verlauf)}, {sym: fehler}) zurück."""
+    got, err = {}, "keine Antwort"
     for host in ("query1", "query2"):
         try:
-            j = json.loads(N.get(f"https://{host}.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?range={rng}&interval=1d", timeout=15))
-            r = j["chart"]["result"][0]
-            m = r["meta"]
-            ts, cl = r.get("timestamp") or [], (r["indicators"]["quote"][0].get("close") or [])
-            pts = [(int(t // 86400), c) for t, c in zip(ts, cl) if c]
-            price, ccy, f = m["regularMarketPrice"], m.get("currency") or "", 1
-            if ccy == "GBp":
-                ccy, f = "GBP", 0.01
-            day = int(m["regularMarketTime"] // 86400)
-            prev = next((c for d, c in reversed(pts) if d < day), None) or m.get("chartPreviousClose")
-            dig = lambda x: float(f"{x * f:.6g}")
-            return {"price": dig(price), "prev": dig(prev) if prev else None, "ccy": ccy, "time": m["regularMarketTime"], "exch": m.get("fullExchangeName") or ""}, \
-                [[d for d, _ in pts], [dig(c) for _, c in pts]]
+            j = json.loads(N.get(f"https://{host}.finance.yahoo.com/v7/finance/spark?symbols={urllib.parse.quote(','.join(syms))}&range=1y&interval=1d", timeout=20))
+            for r in j["spark"]["result"]:
+                try:
+                    got[r["symbol"]] = quote(r["response"][0])
+                except Exception as e:
+                    err = f"{type(e).__name__}: {str(e)[:60]}"
+            break
         except Exception as e:
-            err = e
-            time.sleep(0.6)
-    raise RuntimeError(f"{type(err).__name__}: {str(err)[:60]}")
+            err = f"{type(e).__name__}: {str(e)[:60]}"
+            time.sleep(1)
+    return got, {s: err for s in syms if s not in got}
 
 
 def fetch_market(cfg, state, extra):
@@ -155,16 +181,10 @@ def fetch_market(cfg, state, extra):
     syms = list(dict.fromkeys(syms))
     errs = {}
 
-    def run(s):
-        try:
-            return s, chart(s)
-        except Exception as e:
-            errs[s] = str(e)
-            return s, None
-
-    with ThreadPoolExecutor(6) as ex:
-        for s, r in ex.map(run, syms):
-            if r:
+    with ThreadPoolExecutor(3) as ex:
+        for got, bad in ex.map(quotes, [syms[i:i + 15] for i in range(0, len(syms), 15)]):
+            errs.update(bad)
+            for s, r in got.items():
                 q[s] = r[0]
                 if len(r[1][0]) > 1:
                     hist[s] = r[1]
