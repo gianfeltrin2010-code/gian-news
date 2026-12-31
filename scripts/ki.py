@@ -1,0 +1,149 @@
+"""Zusammenfassen und Übersetzen mit einem offenen Sprachmodell, das direkt im GitHub-Lauf rechnet.
+Kein Anbieter, kein Schlüssel, keine Tokens. Ergebnisse werden pro Meldung gespeichert und nie zweimal gerechnet.
+Aufruf: python ki.py <state-ordner> <llama-server> <modell.gguf> [minuten]"""
+import html, json, re, subprocess, sys, time, urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import newslib as N
+
+PORT = 8099
+H = 3600_000
+REGEL = "Du bist Redaktor einer Schweizer Zeitung. Schreibe einfaches, korrektes Deutsch mit ss statt ß. Benutze nur Fakten aus dem Text. Erfinde nichts, rechne nichts um, werte nicht."
+
+
+def ask(system, user, props, n=320):
+    body = {"messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "temperature": 0.1, "max_tokens": n,
+            "chat_template_kwargs": {"enable_thinking": False},
+            "response_format": {"type": "json_schema", "json_schema": {"name": "a", "strict": True, "schema": {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}}}}
+    r = urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
+    return json.loads(json.load(urllib.request.urlopen(r, timeout=240))["choices"][0]["message"]["content"])
+
+
+STR = {"type": "string"}
+WORDS = {"zwei": 2, "drei": 3, "vier": 4, "fünf": 5, "sechs": 6, "sieben": 7, "acht": 8, "neun": 9, "zehn": 10, "elf": 11, "zwölf": 12}
+
+
+def digits(t):
+    return {re.sub(r"\D", "", x) for x in re.findall(r"\d[\d'’.,\u202f\xa0 ]*\d|\d", t)}
+
+
+def sound(out, src):
+    """Prüft die Antwort gegen die Quelle: jede Zahl muss dort stehen, keine fremden Schriftzeichen, keine Floskeln."""
+    if not out or re.search(r"[^\x00-\u024f’‘“”„«»–…€\u202f\xa0]", out) or re.search(r"der (text|artikel)|laut text|keine (informationen|angaben)", out, re.I):
+        return False
+    have, all_ = digits(src), re.sub(r"\D", "", src)
+    return all(d in have or (len(d) > 1 and d in all_) for d in digits(out))
+
+
+def clean(t):
+    t = N.strip(t).replace("ß", "ss").replace(" – ", ", ").replace(" — ", ", ").replace(" - ", ", ")
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def body_text(u):
+    """Öffentlich lesbarer Anfang eines Artikels. Bezahlschranken werden nicht umgangen."""
+    if "news.google." in u:
+        return ""
+    try:
+        raw = N.get(u, timeout=12)
+        raw = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
+    except Exception:
+        return ""
+    raw = re.sub(r"(?is)<(script|style|nav|footer|aside|form|figure|header)\b.*?</\1>", " ", raw)
+    ps = [html.unescape(re.sub(r"<[^>]+>", "", p)).strip() for p in re.findall(r"(?is)<p\b[^>]*>(.*?)</p>", raw)]
+    ps = [re.sub(r"\s+", " ", p) for p in ps]
+    ps = [p for p in ps if len(p) > 70 and not re.search(r"cookie|newsletter|abonn|javascript|copyright|subscribe|anmelden", p, re.I)]
+    out = ""
+    for p in dict.fromkeys(ps):
+        if len(out) + len(p) > 2600:
+            break
+        out += p + "\n"
+    return out.strip()
+
+
+def translate(i):
+    src = i["t"] + "\n" + i.get("d", "")
+    a = ask(REGEL + " Übersetze Schlagzeile und Kurztext ins Deutsche. Eigennamen bleiben. Ist kein Kurztext da, lass das Feld leer.",
+            f"Schlagzeile: {i['t']}\nKurztext: {i.get('d', '')}", {"schlagzeile": STR, "kurztext": STR})
+    t, d = clean(a["schlagzeile"]), clean(a["kurztext"]) if i.get("d") else ""
+    if not sound(t, src) or len(t) < 8 or len(t) > 200:
+        return None
+    return {"t": t.rstrip("."), "d": d if d and sound(d, src) else ""}
+
+
+def summary(i, txt):
+    src = f"{i['t']}\n{i.get('d', '')}\n{txt}"
+    a = ask(REGEL + " Fasse die Meldung für einen jungen Leser zusammen: drei kurze Sätze mit dem Wichtigsten (was, wo, wer, wie weiter). Dann ein Satz, warum das zählt oder was jetzt folgt, nur wenn es im Text steht, sonst leer. Dann eine offene Frage für ein Gespräch unter Kollegen.",
+            src, {"saetze": {"type": "array", "items": STR, "minItems": 2, "maxItems": 3}, "folge": STR, "frage": STR}, 420)
+    s = [clean(x) for x in a["saetze"]]
+    s = [x for x in s if 20 < len(x) < 260 and sound(x, src)]
+    f, q = clean(a["folge"]), clean(a["frage"])
+    if len(s) < 2:
+        return None
+    return {"s": s, "f": f if 20 < len(f) < 260 and sound(f, src) and f not in s else "", "q": q if q.endswith("?") and len(q) < 200 and sound(q, src) else ""}
+
+
+def score(i, now):
+    return i["imp"] * 2 + min(3, i["n"]) - (now - i["at"]) / H * 0.12
+
+
+def main(state, server, model, minutes=9):
+    end, now = time.time() + float(minutes) * 60, int(time.time() * 1000)
+    p = Path(state) / "ki.json"
+    try:
+        old = json.loads(p.read_text("utf-8"))
+    except Exception:
+        old = {}
+    news = json.loads((Path(state) / "news.json").read_text("utf-8"))["items"]
+    reels = json.loads((Path(state) / "reels.json").read_text("utf-8"))["items"]
+    rank = sorted([i for i in news if now - i["at"] < 30 * H], key=lambda i: -score(i, now))
+    jobs = []
+    foreign = [i for i in rank if i.get("lang", "de") != "de" and i["id"] not in old][:14]
+    own = [i for i in rank if i.get("lang", "de") == "de" and i["cat"] != "sport" and "news.google." not in i["u"] and "s" not in old.get(i["id"], {})]
+    tops = [i for i in own if i["cat"] in ("welt", "wirtschaft", "schweiz")][:7] + [i for i in own if i["cat"] in ("zuerich", "skandale")][:3]
+    vids = [dict(r, d="", imp=1, n=1) for r in reels if r.get("lang", "de") != "de" and r["id"] not in old and now - r["at"] < 72 * H][:12]
+    for a in range(max(len(foreign), len(tops), len(vids))):
+        jobs += [("t", foreign[a])] if a < len(foreign) else []
+        jobs += [("s", tops[a])] if a < len(tops) else []
+        jobs += [("t", vids[a])] if a < len(vids) else []
+    done = {"t": 0, "s": 0, "x": 0}
+    if jobs:
+        srv = subprocess.Popen([server, "-m", model, "--port", str(PORT), "-c", "4096", "-np", "1", "--no-webui"], stdout=subprocess.DEVNULL, stderr=open("/tmp/llama.log", "w"))
+        try:
+            for _ in range(120):
+                try:
+                    urllib.request.urlopen(f"http://127.0.0.1:{PORT}/health", timeout=2)
+                    break
+                except Exception:
+                    if srv.poll() is not None:
+                        raise SystemExit(open("/tmp/llama.log").read()[-1500:])
+                    time.sleep(1)
+            for k, i in jobs:
+                if time.time() > end - 25:
+                    break
+                t0 = time.time()
+                try:
+                    if k == "t":
+                        r = translate(i)
+                    else:
+                        txt = body_text(i["u"])
+                        r = summary(i, txt) if len(txt) + len(i.get("d", "")) > 220 else None
+                except Exception as e:
+                    print("Fehler:", type(e).__name__, str(e)[:100])
+                    r = None
+                done[k if r else "x"] += 1
+                old[i["id"]] = {**old.get(i["id"], {}), **(r or ({"s": []} if k == "s" else {})), "at": now}
+                if "--zeigen" in sys.argv:
+                    print(f"[{time.time() - t0:.0f}s] {k} {i['s']}: {i['t']}\n   {json.dumps(r, ensure_ascii=False)}")
+        finally:
+            srv.terminate()
+    ids = {i["id"] for i in news} | {r["id"] for r in reels}
+    old = {k: v for k, v in old.items() if k in ids or now - v["at"] < 4 * 24 * H}
+    p.write_text(json.dumps(old, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    print(f"{done['t']} übersetzt, {done['s']} zusammengefasst, {done['x']} verworfen, {len(old)} gespeichert")
+
+
+if __name__ == "__main__":
+    a = [x for x in sys.argv[1:] if not x.startswith("--")]
+    main(*a)
