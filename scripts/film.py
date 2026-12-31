@@ -14,9 +14,9 @@ import newslib as N
 
 H, SR, BPM = 3600_000, 44100, 100
 BEAT = 60 / BPM
-STAND = 4  # erhöhen, wenn alle Filme neu gebaut werden sollen
+STAND = 5  # erhöhen, wenn alle Filme neu gebaut werden sollen
 STIMME = "M3"
-TRAUER = re.compile(r"\btot\b|\btote[nr]?\b|tödlich|getötet|gestorben|sterben|stirbt|starb|verletzt|opfer|leiche|missbrauch|messer|schuss|anschlag|krieg|vermisst|todes", re.I)
+TRAUER = re.compile(r"erschoss|erschiess|ermord|umgebracht|erstochen|enthaupt|\btot\b|\btote[nr]?\b|tödlich|getötet|gestorben|sterben|stirbt|starb|verletzt|opfer|leiche|missbrauch|messer|schuss|anschlag|krieg|vermisst|todes", re.I)
 
 
 BILD = [("lawine", r"lawine|schneebrett|verschüttet"), ("feuer", r"brand(s|es)?\b|brände|feuer(?!werk)|flammen|brannte|explosion"), ("zug", r"\bzug\b|\bzüge|sbb|bahnhof|gleis|bahnstrecke|\bbahn\b|s-bahn"),
@@ -36,7 +36,7 @@ def bild(satz, i):
     tief = i.get("t", "") + " " + i.get("d", "")
     if i["cat"] == "sport":
         return next((n for x in (satz, tief) for n, r in SPORTBILD if re.search(r, x, re.I)), "sport")
-    if re.search(r"\btot\b|gestorben|verstorben|starb|stirbt", satz, re.I) and not any(re.search(r, satz, re.I) for _, r in BILD[:7]):
+    if re.search(r"\btot\b|gestorben|verstorben|starb|stirbt|erschoss|erschiess|ermord|umgebracht|getötet|erstochen", satz, re.I) and not any(re.search(r, satz, re.I) for _, r in BILD[:7]):
         return "trauer"
     return next((n for x in (satz, tief) for n, r in BILD if re.search(r, x, re.I)), "welt" if i["cat"] == "welt" else "firma" if i["cat"] in ("wirtschaft", "skandale") else "schweiz")
 
@@ -107,7 +107,7 @@ def plan(news, ki, q, now, now_ms):
     sc = [{"k": "intro", "x": f"{hi} {B.DAY[now.weekday()]}, {now.day}. {B.MONTH[now.month - 1]}. Das ist dein Tag."}]
     for i in rows:
         k = ki.get(i["id"]) or {}
-        x = satz(i, k)
+        x = re.sub(rf"({'|'.join(B.MONTH)}) {now.year}\b", r"\1", satz(i, k))
         s = {"k": "news", "c": bild(x, i), "x": x, "cat": i["cat"], "ref": i["id"], "s": i["s"]}
         if TRAUER.search(x + " " + i["t"] + " " + i.get("d", "")):
             s["still"] = 1  # bei Leid kein lustiges Murmeltier und keine Geräusche
@@ -459,7 +459,7 @@ def main(state, voices=""):
         return print("Zu wenig Stoff für einen Film")
     out = state / "film"
     out.mkdir(exist_ok=True)
-    import copy, signal
+    import copy, signal, traceback
 
     def zu_lang(*_):
         raise TimeoutError("rechnet zu lange")
@@ -476,6 +476,7 @@ def main(state, voices=""):
         except Exception as e:
             signal.alarm(0)
             print(name, "geht nicht:", type(e).__name__, str(e)[:200])
+            traceback.print_exc(limit=-4)
     else:
         return print("Kein Film")
     for f in out.glob("*"):
