@@ -157,7 +157,7 @@ def build(slot, key, news, alerts, mk, now, local, prev, ki=None):
     # Vorgelesen werden genau die kurzen Punkte, das dauert etwa eine Minute
     for i in sorted(pts, key=lambda i: i["cat"] == "sport"):
         add(i, "Und zum Sport." if i["cat"] == "sport" else "")
-    line = [f"{'Der ' if m['n'] in ('SMI', 'Nasdaq') else ''}{speak(m['n'])[:-1]} {'gewinnt' if m['ch'] >= 0 else 'verliert'} {pct(m['ch'])}" for m in mks[:3] if m["sym"] in ("^SSMI", "^GSPC", "^IXIC")]
+    line = [f"{'Der ' if m['n'] in ('SMI', 'Nasdaq') else ''}{speak(m['n'])[:-1]} " + ("bleibt praktisch gleich" if abs(m["ch"]) < .001 else f"{'gewinnt' if m['ch'] >= 0 else 'verliert'} {pct(m['ch'])}") for m in mks[:3] if m["sym"] in ("^SSMI", "^GSPC", "^IXIC")]
     if line:
         seg.append({"t": "Börse", "x": "Ein Blick auf die Börse. " + ". ".join(line) + "."})
     seg.append({"t": "Schluss", "x": "Mehr dazu findest du in der App."})
