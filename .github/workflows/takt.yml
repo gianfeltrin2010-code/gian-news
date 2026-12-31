@@ -1,6 +1,6 @@
 name: Reserve-Takt
 # Nur Ersatz: Solange GitHub den Zeitplan von «Aktualisieren» auslässt, stösst dieser Lauf die nächste Aktualisierung an.
-# Sobald in den letzten zwei Stunden ein Lauf nach Zeitplan kam, hört er sofort auf.
+# Kommen in zwei Stunden mindestens fünf Läufe nach Zeitplan, hört er sofort auf.
 on:
   workflow_dispatch:
   workflow_run:
@@ -22,7 +22,7 @@ jobs:
         run: |
           seit=$(date -u -d '-2 hours' +%Y-%m-%dT%H:%M:%SZ)
           n=$(gh api -X GET "repos/${GITHUB_REPOSITORY}/actions/runs" -f event=schedule -f created=">=$seit" --jq .total_count)
-          if [ "$n" -gt 0 ]; then echo "Der Zeitplan läuft, Reserve nicht nötig."; exit 0; fi
+          if [ "$n" -ge 5 ]; then echo "Der Zeitplan läuft, Reserve nicht nötig."; exit 0; fi
           h=$(TZ=Europe/Zurich date +%-H)
           if [ "$h" -ge 6 ] && [ "$h" -lt 23 ]; then sleep 1200; else sleep 3300; fi
           gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/update.yml/dispatches" -f ref=main
