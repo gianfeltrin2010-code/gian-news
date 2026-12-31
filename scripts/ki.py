@@ -74,7 +74,7 @@ def translate(i):
 
 def summary(i, txt):
     src = f"{i['t']}\n{i.get('d', '')}\n{txt}"
-    a = ask(REGEL + " Fasse nur die Meldung der Schlagzeile zusammen, andere Meldungen im Text lässt du weg. Schreibe für einen jungen Leser: drei kurze Sätze mit dem Wichtigsten (was, wo, wer, wie weiter). Dann ein Satz, warum das zählt oder was jetzt folgt, nur wenn es im Text steht, sonst leer. Dann eine konkrete, natürliche Frage, die man Kollegen beim Kaffee zu dieser Meldung stellen kann. Sie fragt nach Meinung oder Folgen («Was haltet ihr davon, dass …?», «Glaubt ihr, dass …?»), nie, ob jemand dabei war oder etwas gesehen hat. Bei Toten, Verletzten oder Verbrechen lässt du sie leer.",
+    a = ask(REGEL + " Fasse nur die Meldung der Schlagzeile zusammen, andere Meldungen im Text lässt du weg. Neu ist, was in der Schlagzeile steht. Liegt ein Ereignis aus dem Text schon länger zurück, ist es Vorgeschichte: Sag klar dazu, wann es war, und stelle es nie als heutige Neuigkeit dar. Schreibe für einen jungen Leser: drei kurze Sätze mit dem Wichtigsten (was, wo, wer, wie weiter). Dann ein Satz, warum das zählt oder was jetzt folgt, nur wenn es im Text steht, sonst leer. Dann eine konkrete, natürliche Frage, die man Kollegen beim Kaffee zu dieser Meldung stellen kann. Sie fragt nach Meinung oder Folgen («Was haltet ihr davon, dass …?», «Glaubt ihr, dass …?»), nie, ob jemand dabei war oder etwas gesehen hat. Bei Toten, Verletzten oder Verbrechen lässt du sie leer.",
             src, {"saetze": {"type": "array", "items": STR, "minItems": 2, "maxItems": 3}, "folge": STR, "frage": STR}, 420)
     s = [clean(x) for x in a["saetze"]]
     core = N.tokens(i["t"] + " " + i.get("d", "") + " " + txt[:500])
@@ -88,7 +88,7 @@ def summary(i, txt):
 def film(i, k):
     """Ein gesprochener Satz für den Film «Dein Tag», dazu die eindrücklichste Zahl."""
     src = f"{i['t']}\n{i.get('d', '')}\n{k.get('t', '')}\n{' '.join(k.get('s') or [])}"
-    a = ask(REGEL + " Du schreibst für einen kurzen Nachrichtenfilm. Sag die Meldung in einem oder zwei kurzen Sätzen, zusammen 12 bis 22 Wörter, so wie ein junger Moderator sie einem Freund erzählt: zuerst was passiert ist und wo, klar und lebendig, ohne Floskeln, ohne Übertreibung, ohne Fragen. Nenne dann die eine Zahl aus deinem Satz, die am meisten auffällt, als reine Ziffern, und das Wort dazu, zum Beispiel «Tote», «Millionen Franken» oder «Meter». Jahre, Daten, Uhrzeiten und Altersangaben zählen nicht. Gibt es keine auffällige Zahl, lass beide Felder leer.",
+    a = ask(REGEL + " Du schreibst für einen kurzen Nachrichtenfilm. Neu ist, was in der Schlagzeile steht. Liegt ein Ereignis aus dem Text schon länger zurück, ist es Vorgeschichte: Sag klar dazu, wann es war, und stelle es nie als heutige Neuigkeit dar. Sag die Meldung in einem oder zwei kurzen Sätzen, zusammen 12 bis 22 Wörter, so wie ein junger Moderator sie einem Freund erzählt: zuerst was passiert ist und wo, klar und lebendig, ohne Floskeln, ohne Übertreibung, ohne Fragen. Nenne dann die eine Zahl aus deinem Satz, die am meisten auffällt, als reine Ziffern, und das Wort dazu, zum Beispiel «Tote», «Millionen Franken» oder «Meter». Jahre, Daten, Uhrzeiten und Altersangaben zählen nicht. Gibt es keine auffällige Zahl, lass beide Felder leer.",
             src, {"satz": STR, "zahl": STR, "wort": STR}, 160)
     v, z, w = clean(a["satz"]), re.sub(r"['’ ]", "", a["zahl"].strip()), clean(a["wort"]).strip(".")
     if not 40 < len(v) < 230 or not 7 <= len(v.split()) <= 30 or not sound(v, src):

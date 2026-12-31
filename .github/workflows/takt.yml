@@ -2,6 +2,7 @@ name: Reserve-Takt
 # Nur Ersatz: Solange GitHub den Zeitplan von «Aktualisieren» auslässt, stösst dieser Lauf die nächste Aktualisierung an.
 # Sobald in den letzten zwei Stunden ein Lauf nach Zeitplan kam, hört er sofort auf.
 on:
+  workflow_dispatch:
   workflow_run:
     workflows: [Aktualisieren]
     types: [completed]
@@ -25,3 +26,9 @@ jobs:
           h=$(TZ=Europe/Zurich date +%-H)
           if [ "$h" -ge 6 ] && [ "$h" -lt 23 ]; then sleep 1200; else sleep 3300; fi
           gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/update.yml/dispatches" -f ref=main
+          # Auch die Zusammenfassungen und den Film nachholen, wenn der letzte Lauf über vier Stunden her ist
+          alt=$(date -u -d '-4 hours' +%Y-%m-%dT%H:%M:%SZ)
+          k=$(gh api -X GET "repos/${GITHUB_REPOSITORY}/actions/workflows/ki.yml/runs" -f created=">=$alt" --jq .total_count)
+          if [ "$k" -eq 0 ] && [ "$h" -ge 5 ] && [ "$h" -lt 21 ]; then gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/ki.yml/dispatches" -f ref=main; fi
+          # Von hier ausgelöste Läufe wecken diesen nicht wieder, darum sich selbst neu starten
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/takt.yml/dispatches" -f ref=main

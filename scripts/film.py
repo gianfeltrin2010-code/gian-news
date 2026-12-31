@@ -44,7 +44,19 @@ def pick(news, ki, now_ms):
     return out + ([sp] if sp else [])
 
 
+TOT = re.compile(r"ums Leben|\btot\b|\bTote|tödlich|getötet|gestorben|starb|Todesopfer|Opfer|verletzt|Leiche|mort|décès|killed|dead|dies", re.I)
+
+
+def alt(i, k):
+    """Nennt der Satz Tote, die Schlagzeile aber nicht, erzählt er die Vorgeschichte statt der Neuigkeit."""
+    x = k.get("v") or (k.get("s") or [""])[0]
+    return bool(TOT.search(x)) and not TOT.search(i["t"] + " " + k.get("t", ""))
+
+
 def satz(i, k):
+    if alt(i, k):
+        t = (k.get("t") or i["t"]).strip()
+        return t if t[-1] in ".!?" else t + "."
     t = k.get("v") or (k.get("s") or [""])[0] or k.get("t") or i["t"]
     if len(t.split()) > 27:
         t = k.get("t") or i["t"]
@@ -61,7 +73,7 @@ def plan(news, ki, q, now, now_ms):
         k = ki.get(i["id"]) or {}
         x = satz(i, k)
         s = {"k": "sport" if i["cat"] == "sport" else "news", "x": x, "cat": i["cat"], "ref": i["id"], "s": i["s"], "img": i.get("img")}
-        if k.get("z") and k.get("v") and i["cat"] != "sport":
+        if k.get("z") and k.get("v") and i["cat"] != "sport" and not alt(i, k):
             s["num"] = k["z"]
         sc.append(s)
     mk = []
