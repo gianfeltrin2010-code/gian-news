@@ -17,9 +17,11 @@ export function rate(list,now=Date.now()){const p=prof(),L=S.get('learn',{}),pk=
 export function vote(i,v){const o=S.get('votes',{}),L=S.get('learn',{}),old=o[i.id]||0,nv=old===v?0:v;tok(i.t).forEach(w=>{L[w]=Math.max(-1.5,Math.min(1.5,(L[w]||0)+(nv-old)*.35));if(Math.abs(L[w])<.05)delete L[w]});nv?o[i.id]=nv:delete o[i.id];S.set('votes',o);S.set('learn',L);S.set('vt',[...(nv?[{id:i.id,t:tt(i.t).t,v:nv}]:[]),...S.get('vt',[]).filter(x=>x.id!==i.id)].slice(0,40));return nv}
 export const find=id=>[D.news.items,D.alerts,D.briefings.flatMap(b=>b.cards||[]),S.get('saved',[])].flat().find(i=>i.id===id);
 export const img=(u,c='',lz=1)=>url(u)?`<img class="${c}" src="${url(u)}" alt="" ${lz?'loading="lazy"':'fetchpriority="high"'} decoding="async" referrerpolicy="no-referrer">`:'';
+/* Kleine Listenbilder: kleine Fassung laden, das spart Daten und hält die Liste flüssig */
+const klein=u=>(u||'').replace(/(nzz\.ch\/.*width=)1000(&height=)1000/,'$1300$2300').replace('/1280ws/','/320ws/').replace('/standard/976/','/standard/240/').replace(/(kxcdn\.com\/photos\/[\w-]+\/)large$/,'$1medium');
 const LANG={en:'Englisch',fr:'Französisch'};
 const meta=i=>`<span class="meta">${i.rb?`<span class="rb">${esc(i.rb)}</span>`:''}<span>${esc(i.s)}</span><span>${esc(ago(i.at))}</span>${i.n>1?`<span>${i.n} Quellen</span>`:''}${LANG[i.lg]?`<span>übersetzt</span>`:LANG[i.lang]?`<span>${LANG[i.lang]}</span>`:''}</span>`;
-export const item=(i,o={})=>`<button class="it ${S.get('read',{})[i.id]?'read':''}" data-id="${esc(i.id)}"><span>${meta(i)}<h3>${esc(tt(i.t).t)}</h3>${o.why&&i.why?`<p class="why">${esc(i.why)}</p>`:''}</span>${o.img===0?'':img(i.img)}</button>`;
+export const item=(i,o={})=>`<button class="it ${S.get('read',{})[i.id]?'read':''}" data-id="${esc(i.id)}"><span>${meta(i)}<h3>${esc(tt(i.t).t)}</h3>${o.why&&i.why?`<p class="why">${esc(i.why)}</p>`:''}</span>${o.img===0?'':img(klein(i.img))}</button>`;
 const KI={lawine:'<path d="m3 19 6-11 4 6 2-3 6 8zM15 5h.01M18 8h.01M19 4h.01"/>',brand:'<path d="M12 3c1 4 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2 1-3 2-4 .5 1.5 1 2 2 2.5C11 9 10.5 6 12 3z"/>',unwetter:'<path d="M7 15a4 4 0 0 1 .5-8 5 5 0 0 1 9.5 1.5 3.3 3.3 0 0 1 0 6.5M12 12l-2 4h4l-2 4"/>',unfall:'<path d="M12 4 3 20h18zM12 10v5M12 17.5v.01"/>',verkehr:'<circle cx="12" cy="12" r="8"/><path d="M8 12h8"/>',polizei:'<path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/>'};
 const KI_UNFALL=`<svg viewBox="0 0 24 24">${KI.unfall}</svg>`;
 const KN={lawine:'Lawine',brand:'Brand',unwetter:'Unwetter',unfall:'Unfall',verkehr:'Sperrung',polizei:'Polizei'};

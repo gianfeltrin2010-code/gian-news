@@ -192,7 +192,7 @@ NEUES = re.compile(r"verhaft|festgenommen|gefasst|verurteil|urteil|gefunden|aufg
 def rueckblick(it, now=None):
     """Handelt die Meldung von etwas, das schon lange vorbei ist? Gibt die Beschriftung zurück oder None."""
     text = it["t"] + " " + it.get("d", "")
-    if RUECK.search(it["t"]):
+    if re.search("rückblick", it["t"], re.I):
         return "Rückblick"
     at = datetime.fromtimestamp((now or it["at"]) / 1000, timezone.utc)
     for e in VERGANGEN:
