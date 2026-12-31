@@ -70,10 +70,12 @@ print("Synthese", round(time.time() - t0), "s")
 import re
 from difflib import SequenceMatcher
 from faster_whisper import WhisperModel
+import subprocess
+pcm = lambda p: np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", p, "-ar", "16000", "-ac", "1", "-f", "s16le", "-"], capture_output=True, check=True).stdout, np.int16).astype(np.float32) / 32768
 wm = WhisperModel("small", device="cpu", compute_type="int8")
 n = lambda s: re.sub(r"[^a-zäöüß0-9 ]", "", s.lower())
 for r in res:
-    seg, inf = wm.transcribe(r["p"], language="de")
+    seg, inf = wm.transcribe(pcm(r["p"]), language="de")
     seg = list(seg); h = " ".join(s.text.strip() for s in seg)
     r["h"], r["ok"] = h, round(SequenceMatcher(None, n(T[r["k"]]), n(h)).ratio(), 3)
     r["lp"] = round(float(np.mean([s.avg_logprob for s in seg])) if seg else -9, 2)
