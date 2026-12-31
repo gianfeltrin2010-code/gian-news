@@ -185,13 +185,17 @@ def klon():
     torch.set_num_threads(4)
     ref = "/tmp/vorlage.wav"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(Path(__file__).parent.parent / "config/stimme/vorlage.mp3"), ref], check=True)
-    m = Qwen3TTSModel.from_pretrained("Qwen/Qwen3-TTS-12Hz-0.6B-Base", device_map="cpu", dtype=torch.bfloat16, attn_implementation="sdpa")
+    schnell = "bf16" in Path("/proc/cpuinfo").read_text()  # sonst wird bfloat16 nur nachgebildet und rechnet viel langsamer
+    print("Rechner mit bf16:", schnell, flush=True)
+    m = Qwen3TTSModel.from_pretrained("Qwen/Qwen3-TTS-12Hz-0.6B-Base", device_map="cpu", dtype=torch.bfloat16 if schnell else torch.float32, attn_implementation="sdpa")
     p = m.create_voice_clone_prompt(ref_audio=ref, ref_text=VORLAGE)
 
     def say(t):
         for _ in range(3):  # selten verhaspelt sich das Modell: dann passt die Länge nicht zum Text
+            t0 = time.time()
             w, sr = m.generate_voice_clone(text=t, language="German", voice_clone_prompt=p)
             w = np.asarray(w[0], dtype=np.float64).squeeze()
+            print(f"  {len(w) / sr:.1f} s Ton in {time.time() - t0:.0f} s", flush=True)
             if 7 < len(t) / (len(w) / sr) < 24:
                 return w, sr
         raise RuntimeError("Tonlänge passt nicht: " + t[:40])
@@ -271,15 +275,22 @@ def main(state, voices=""):
         return print("Zu wenig Stoff für einen Film")
     out = state / "film"
     out.mkdir(exist_ok=True)
-    import copy
+    import copy, signal
+
+    def zu_lang(*_):
+        raise TimeoutError("rechnet zu lange")
+    signal.signal(signal.SIGALRM, zu_lang)
     for name, mk in (("Qwen", klon), ("Supertonic", stimme), ("Piper", lambda: piper(Path(voices) / "de_DE-thorsten-high.onnx"))):
         try:
             t0, neu = time.time(), copy.deepcopy(sc)
+            signal.alarm(1800 if name == "Qwen" else 600)
             dur = build(neu, mk(), out / (fid + ".mp3"))
+            signal.alarm(0)
             sc = neu
             print(f"Stimme {name}, {time.time() - t0:.0f} s gerechnet")
             break
         except Exception as e:
+            signal.alarm(0)
             print(name, "geht nicht:", type(e).__name__, str(e)[:200])
     else:
         return print("Kein Film")
