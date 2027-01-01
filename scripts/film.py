@@ -2,7 +2,7 @@
 Aufruf: python film.py <state-ordner>. Schreibt film.json und film/*.mp3.
 Termine und Depot stehen nie in dieser Datei. Die Stimme sagt nur einen neutralen Satz, die Zahlen setzt die App auf dem Gerät ein."""
 import json, re, subprocess, sys, time
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -55,10 +55,10 @@ def slot(now):
     return "abend" if now.hour >= 16 else "mittag" if now.hour >= 11 else "morgen"
 
 
-def pick(news, ki, now_ms):
+def pick(news, ki, now_ms, schon=()):
     """Vier starke Themen ohne Sport, aus jedem Bereich höchstens zwei, dazu einmal Sport."""
     pool = [i for i in news if not i.get("rb") and not N.AUFRUF.search(i["t"] + " " + i.get("d", "") + " " + (ki.get(i["id"]) or {}).get("v", "")) and now_ms - i["at"] < 20 * H and (i.get("lang", "de") == "de" or (ki.get(i["id"]) or {}).get("t"))]
-    pool.sort(key=lambda i: -B.rank(B.better(i, ki), now_ms))
+    pool.sort(key=lambda i: (i["id"] in schon, -B.rank(B.better(i, ki), now_ms)))  # im letzten Film Erzähltes kommt nach hinten
     per, out, seen = {}, [], []
     for i in pool:
         k = ki.get(i["id"]) or {}
@@ -99,15 +99,15 @@ def satz(i, k):
     return t if t[-1] in ".!?" else t + "."
 
 
-def plan(news, ki, q, now, now_ms):
-    rows = pick(news, ki, now_ms)
+def plan(news, ki, q, now, now_ms, schon=()):
+    rows = pick(news, ki, now_ms, schon)
     if len([i for i in rows if i["cat"] != "sport"]) < 3:
         return []
     hi = {"morgen": "Guten Morgen!", "mittag": "Hallo!", "abend": "Guten Abend!"}[slot(now)]
     sc = [{"k": "intro", "x": f"{hi} {B.DAY[now.weekday()]}, {now.day}. {B.MONTH[now.month - 1]}. Das ist dein Tag."}]
     for i in rows:
         k = ki.get(i["id"]) or {}
-        x = re.sub(rf"({'|'.join(B.MONTH)}) {now.year}\b", r"\1", satz(i, k))
+        x = re.sub(rf"({'|'.join(B.MONTH)}) ({now.year}|{(now - timedelta(days=60)).year})\b", r"\1", satz(i, k))
         s = {"k": "news", "c": bild(x, i), "x": x, "cat": i["cat"], "ref": i["id"], "s": i["s"]}
         if TRAUER.search(x + " " + i["t"] + " " + i.get("d", "")):
             s["still"] = 1  # bei Leid kein lustiges Murmeltier und keine Geräusche
@@ -454,7 +454,7 @@ def main(state, voices=""):
         if not any(x.get("ref") in past for x in da["scenes"]):
             return print("Film ist schon da")
         fid += f"-{now:%H%M}"  # der alte erzählt Vergangenes als neu: ersetzen
-    sc = plan(rd("news.json", {"items": []})["items"], rd("ki.json", {}), rd("market.json", {}).get("q", {}), now, now_ms)
+    sc = plan(rd("news.json", {"items": []})["items"], rd("ki.json", {}), rd("market.json", {}).get("q", {}), now, now_ms, {x.get("ref") for x in da.get("scenes", [])} - {None})
     if not sc:
         return print("Zu wenig Stoff für einen Film")
     out = state / "film"
